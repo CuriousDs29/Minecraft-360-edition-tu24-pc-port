@@ -1,0 +1,68 @@
+name: Inspect TU24 project archives
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/inspect-tu24-archives.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the two release archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p archives report
+          gh release download zips --repo "${GITHUB_REPOSITORY}" --pattern "Minecraft_TU24_Stage20_Vulkan_Startup.zip" --dir archives
+          gh release download zips --repo "${GITHUB_REPOSITORY}" --pattern "TU24_New_Windows_Vulkan_Project.zip" --dir archives
+
+      - name: Check ZIPs and extract project documentation
+        run: |
+          python3 - <<'PY'
+          import pathlib, zipfile
+          root = pathlib.Path("archives")
+          out = pathlib.Path("report/archive-inspection.txt")
+          text_suffixes = {".md", ".txt", ".cmake", ".yml", ".yaml", ".json", ".toml", ".py", ".bat", ".cmd", ".ps1", ".sh", ".cpp", ".h", ".hpp"}
+          total_text = 0
+          with out.open("w", encoding="utf-8") as report:
+              for archive in sorted(root.glob("*.zip")):
+                  report.write(f"ARCHIVE: {archive.name} ({archive.stat().st_size:,} bytes)\n")
+                  try:
+                      with zipfile.ZipFile(archive) as z:
+                          bad = z.testzip()
+                          report.write(f"ZIP integrity: {'OK' if bad is None else 'FAILED at ' + bad}\n")
+                          entries = z.infolist()
+                          report.write(f"Entry count: {len(entries)}\n")
+                          for item in entries:
+                              report.write(f"{item.file_size:>12,} bytes  {item.filename}\n")
+                          report.write("\n--- SELECTED TEXT FILES ---\n")
+                          for item in entries:
+                              p = pathlib.PurePosixPath(item.filename)
+                              if p.suffix.lower() not in text_suffixes or item.is_dir():
+                                  continue
+                              if item.file_size > 256_000 or total_text >= 2_000_000:
+                                  continue
+                              decoded = z.read(item).decode("utf-8", errors="replace")
+                              decoded = decoded[:2_000_000 - total_text]
+                              total_text += len(decoded.encode("utf-8", errors="replace"))
+                              report.write(f"\n===== {item.filename} =====\n{decoded}\n")
+                              if total_text >= 2_000_000:
+                                  break
+                  except Exception as e:
+                      report.write(f"ZIP inspection error: {type(e).__name__}: {e}\n")
+                  report.write("\n" + "=" * 72 + "\n\n")
+          print(out.read_text(encoding="utf-8")[:12000])
+          PY
+
+      - name: Upload inspection report
+        uses: actions/upload-artifact@v4
+        with:
+          name: tu24-archive-inspection
+          path: report/archive-inspection.txt
+          retention-days: 1
