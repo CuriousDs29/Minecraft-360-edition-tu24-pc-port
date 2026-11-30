@@ -1,0 +1,37 @@
+name: Export TU24 full source
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/export-tu24-source-push.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and extract source archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p input source
+          gh release download zips --repo "${GITHUB_REPOSITORY}" --pattern "Minecraft_TU24_Stage20_Vulkan_Startup.zip" --dir input
+          gh release download zips --repo "${GITHUB_REPOSITORY}" --pattern "TU24_New_Windows_Vulkan_Project.zip" --dir input
+          python3 - <<'PY'
+          import pathlib, zipfile
+          for p in pathlib.Path("input").glob("*.zip"):
+              with zipfile.ZipFile(p) as z:
+                  bad=z.testzip()
+                  if bad: raise SystemExit(f"Corrupt ZIP: {p}: {bad}")
+                  z.extractall("source")
+          PY
+      - name: Upload extracted source
+        uses: actions/upload-artifact@v4
+        with:
+          name: tu24-full-source
+          path: source/
+          retention-days: 1
