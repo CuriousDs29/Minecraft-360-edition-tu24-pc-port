@@ -1,0 +1,77 @@
+name: Inspect Vulaken SDK components
+
+on:
+  push:
+    paths:
+      - ".github/workflows/inspect-vulaken-details.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Download Vulaken.zip from private release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/vulaken"
+          gh release download v1 --repo CuriousDs29/Minecraft-360-edition-tu24-pc-port --pattern "Vulaken.zip" --dir "$RUNNER_TEMP/vulaken"
+
+      - name: Build targeted SDK inventory
+        run: |
+          python3 - <<'PY'
+          import os, zipfile
+          from pathlib import Path
+          archive = Path(os.environ["RUNNER_TEMP"]) / "vulaken" / "Vulaken.zip"
+          report = Path(os.environ["RUNNER_TEMP"]) / "vulaken-sdk-details.txt"
+          with zipfile.ZipFile(archive) as z:
+              entries = z.infolist()
+              names = [x.filename for x in entries]
+              lines = [
+                  f"Archive entries: {len(entries)}",
+                  f"Uncompressed bytes: {sum(x.file_size for x in entries)}",
+                  "",
+                  "TOP-LEVEL DIRECTORIES:"
+              ]
+              roots = sorted({n.split("/")[1] for n in names if n.startswith("Vulaken/") and len(n.split("/")) > 1})
+              lines.extend(roots)
+              lines += ["", "VULKAN / VIDEO / SDK HEADERS:"]
+              for x in entries:
+                  n = x.filename.lower()
+                  if x.is_dir(): continue
+                  if (n.startswith("vulaken/include/vulkan/") or n.startswith("vulaken/include/vk_video/")
+                      or n.startswith("vulaken/include/volk") or n.startswith("vulaken/include/vma")
+                      or n.endswith("/vulkan.h") or n.endswith("/vk_mem_alloc.h")):
+                      lines.append(f"{x.filename}\t{x.file_size}")
+              lines += ["", "LIBRARY FILES (.LIB):"]
+              for x in entries:
+                  if x.filename.lower().startswith("vulaken/lib/") and x.filename.lower().endswith(".lib"):
+                      lines.append(f"{x.filename}\t{x.file_size}")
+              lines += ["", "RUNTIME / LOADER / LAYER DLLS:"]
+              for x in entries:
+                  n = x.filename.lower()
+                  if x.filename.lower().startswith("vulaken/bin/") and (n.endswith(".dll") and ("vulkan" in n or "vk" in n or "sdl" in n)):
+                      lines.append(f"{x.filename}\t{x.file_size}")
+              lines += ["", "SDL / GLM / OTHER RELEVANT HEADERS:"]
+              for x in entries:
+                  n = x.filename.lower()
+                  if x.filename.lower().startswith("vulaken/include/") and not x.is_dir():
+                      if any(k in n for k in ("/sdl", "/glm/glm.hpp", "/volk", "/vk_mem_alloc")):
+                          lines.append(f"{x.filename}\t{x.file_size}")
+              lines += ["", "CMAKE CONFIG FILES:"]
+              for x in entries:
+                  if x.filename.lower().startswith("vulaken/cmake/") and not x.is_dir():
+                      lines.append(x.filename)
+              report.write_text("\n".join(lines) + "\n", encoding="utf-8")
+              print("\n".join(lines[:25]))
+          PY
+
+      - name: Upload targeted inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: vulaken-sdk-details
+          path: ${{ runner.temp }}/vulaken-sdk-details.txt
+          retention-days: 1
