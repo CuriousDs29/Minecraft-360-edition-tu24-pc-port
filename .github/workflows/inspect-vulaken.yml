@@ -1,0 +1,68 @@
+name: Inspect Vulaken release archive
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Download Vulaken.zip from the private release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/vulaken"
+          gh release download v1 \
+            --repo CuriousDs29/Minecraft-360-edition-tu24-pc-port \
+            --pattern "Vulaken.zip" \
+            --dir "$RUNNER_TEMP/vulaken"
+          ls -lh "$RUNNER_TEMP/vulaken/Vulaken.zip"
+
+      - name: Test archive and write inventory
+        run: |
+          python3 - <<'PY'
+          import os
+          import zipfile
+          from pathlib import Path
+
+          archive = Path(os.environ["RUNNER_TEMP"]) / "vulaken" / "Vulaken.zip"
+          report = Path(os.environ["RUNNER_TEMP"]) / "vulaken-inspection.txt"
+
+          with zipfile.ZipFile(archive) as z:
+              entries = z.infolist()
+              total = sum(x.file_size for x in entries)
+              lines = [
+                  f"Archive: {archive.name}",
+                  f"Archive size: {archive.stat().st_size:,} bytes",
+                  f"Entries: {len(entries):,}",
+                  f"Uncompressed total: {total:,} bytes",
+                  "",
+                  "ZIP integrity test (CRC/decompression):"
+              ]
+              bad = z.testzip()
+              lines.append("PASS" if bad is None else f"FAIL: first bad entry: {bad}")
+              lines += ["", "First 500 entries:"]
+              for item in entries[:500]:
+                  lines.append(
+                      f"{item.filename}\t{item.file_size:,} bytes\tcompressed={item.compress_size:,}"
+                  )
+              if len(entries) > 500:
+                  lines.append(f"... {len(entries) - 500:,} additional entries omitted")
+              report.write_text("\n".join(lines) + "\n", encoding="utf-8")
+              print("\n".join(lines[:8]))
+              if bad is not None:
+                  raise SystemExit(1)
+          PY
+
+      - name: Upload inspection report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vulaken-inspection-report
+          path: ${{ runner.temp }}/vulaken-inspection.txt
+          retention-days: 1
+          if-no-files-found: warn
