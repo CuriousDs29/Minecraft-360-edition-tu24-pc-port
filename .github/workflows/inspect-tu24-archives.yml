@@ -22,47 +22,69 @@ jobs:
           gh release download zips --repo "${GITHUB_REPOSITORY}" --pattern "Minecraft_TU24_Stage20_Vulkan_Startup.zip" --dir archives
           gh release download zips --repo "${GITHUB_REPOSITORY}" --pattern "TU24_New_Windows_Vulkan_Project.zip" --dir archives
 
-      - name: Check ZIPs and extract project documentation
+      - name: Inspect project sources (skip vendored code)
         run: |
           python3 - <<'PY'
           import pathlib, zipfile
           root = pathlib.Path("archives")
-          out = pathlib.Path("report/archive-inspection.txt")
-          text_suffixes = {".md", ".txt", ".cmake", ".yml", ".yaml", ".json", ".toml", ".py", ".bat", ".cmd", ".ps1", ".sh", ".cpp", ".h", ".hpp"}
-          total_text = 0
+          out = pathlib.Path("report/source-review.txt")
+          source_suffixes = {".md", ".txt", ".cmake", ".yml", ".yaml", ".toml", ".py", ".bat", ".cmd", ".ps1", ".sh", ".cpp", ".c", ".h", ".hpp"}
+          def priority(name, small):
+              n = name.lower()
+              if small:
+                  order = ["readme.txt", "cmakelists.txt", "build_windows.bat", "main.cpp"]
+                  return order.index(pathlib.PurePosixPath(n).name) if pathlib.PurePosixPath(n).name in order else 100
+              if "third_party/" in n or "/tests/" in n or n.startswith("tests/") or n.endswith((".o", ".obj")):
+                  return 999
+              if n in ("readme.md", "readme_stage19.md", "readme_stage20.md", "runtime/vulkan/readme.md"):
+                  return 0
+              if n.startswith("app/"):
+                  return 1
+              if n.startswith("runtime/vulkan/"):
+                  return 2
+              if n.startswith("runtime/gpu/"):
+                  return 3
+              if n.startswith("runtime/kernel/"):
+                  return 4
+              if n.endswith(("cmakelists.txt", ".ps1", ".sh", ".toml")):
+                  return 5
+              return 20
           with out.open("w", encoding="utf-8") as report:
               for archive in sorted(root.glob("*.zip")):
+                  small = "New_Windows" in archive.name
                   report.write(f"ARCHIVE: {archive.name} ({archive.stat().st_size:,} bytes)\n")
-                  try:
-                      with zipfile.ZipFile(archive) as z:
-                          bad = z.testzip()
-                          report.write(f"ZIP integrity: {'OK' if bad is None else 'FAILED at ' + bad}\n")
-                          entries = z.infolist()
-                          report.write(f"Entry count: {len(entries)}\n")
-                          for item in entries:
-                              report.write(f"{item.file_size:>12,} bytes  {item.filename}\n")
-                          report.write("\n--- SELECTED TEXT FILES ---\n")
-                          for item in entries:
-                              p = pathlib.PurePosixPath(item.filename)
-                              if p.suffix.lower() not in text_suffixes or item.is_dir():
-                                  continue
-                              if item.file_size > 256_000 or total_text >= 2_000_000:
-                                  continue
-                              decoded = z.read(item).decode("utf-8", errors="replace")
-                              decoded = decoded[:2_000_000 - total_text]
-                              total_text += len(decoded.encode("utf-8", errors="replace"))
-                              report.write(f"\n===== {item.filename} =====\n{decoded}\n")
-                              if total_text >= 2_000_000:
-                                  break
-                  except Exception as e:
-                      report.write(f"ZIP inspection error: {type(e).__name__}: {e}\n")
+                  with zipfile.ZipFile(archive) as z:
+                      bad = z.testzip()
+                      entries = z.infolist()
+                      report.write(f"ZIP integrity: {'OK' if bad is None else 'FAILED at ' + bad}\nEntry count: {len(entries)}\n\n--- FULL FILE INVENTORY ---\n")
+                      for item in entries:
+                          report.write(f"{item.file_size:>12,} bytes  {item.filename}\n")
+                      candidates = []
+                      for item in entries:
+                          p = pathlib.PurePosixPath(item.filename)
+                          if item.is_dir() or p.suffix.lower() not in source_suffixes or item.file_size > 180_000:
+                              continue
+                          rank = priority(item.filename, small)
+                          if rank < 999:
+                              candidates.append((rank, item.filename.lower(), item))
+                      candidates.sort(key=lambda x: (x[0], x[1]))
+                      report.write("\n--- SELECTED SOURCE AND BUILD FILES ---\n")
+                      budget = 1_400_000
+                      used = 0
+                      for _, _, item in candidates:
+                          if used >= budget:
+                              break
+                          decoded = z.read(item).decode("utf-8", errors="replace")
+                          decoded = decoded[:budget-used]
+                          used += len(decoded.encode("utf-8", errors="replace"))
+                          report.write(f"\n===== {item.filename} ({item.file_size:,} bytes) =====\n{decoded}\n")
                   report.write("\n" + "=" * 72 + "\n\n")
-          print(out.read_text(encoding="utf-8")[:12000])
+          print(out.read_text(encoding="utf-8")[:14000])
           PY
 
-      - name: Upload inspection report
+      - name: Upload source review
         uses: actions/upload-artifact@v4
         with:
-          name: tu24-archive-inspection
-          path: report/archive-inspection.txt
+          name: tu24-source-review
+          path: report/source-review.txt
           retention-days: 1
