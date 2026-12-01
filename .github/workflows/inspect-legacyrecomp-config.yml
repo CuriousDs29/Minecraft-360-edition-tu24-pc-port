@@ -1,0 +1,38 @@
+name: Inspect LegacyRecomp config
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/inspect-legacyrecomp-config.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Print target config and build notes
+        run: |
+          python3 - <<'PY'
+          import zipfile, re
+          z=zipfile.ZipFile("LegacyRecomp-main.zip")
+          wanted=("LegacyRecomp-main/LegacyRecompLib/config/LCE.toml",
+                  "LegacyRecomp-main/LegacyRecompLib/config/LCE_TU2_switch_tables.toml",
+                  "LegacyRecomp-main/docs/BUILDING.md",
+                  "LegacyRecomp-main/README.md",
+                  "LegacyRecomp-main/CMakePresets.json",
+                  "LegacyRecomp-main/.gitmodules")
+          for name in wanted:
+              try: data=z.read(name).decode("utf-8","replace")
+              except KeyError: print("\nMISSING:",name); continue
+              if "switch_tables" in name: data=data[:5000]+"\n[truncated]"
+              print("\n===== "+name+" =====\n"+data)
+          print("\n===== IMPORT FUNCTION NAMES (imports.cpp) =====")
+          data=z.read("LegacyRecomp-main/LegacyRecomp/kernel/imports.cpp").decode("utf-8","replace")
+          names=[]
+          for line in data.splitlines():
+              m=re.search(r"\b(?:void|uint\d+_t|int\d+_t|bool|HANDLE|NTSTATUS)\s+(X(?:am|ex|Ke|Mm|Ob|Nt|Rtl|Fsc|Create|Close|Wait|Query|Set|Get|Allocate|Free|Initialize|Terminate)[A-Za-z0-9_]*)\s*\(",line)
+              if m: names.append(m.group(1))
+          print("\n".join(dict.fromkeys(names)))
+          print("COUNT:",len(set(names)))
+          PY
