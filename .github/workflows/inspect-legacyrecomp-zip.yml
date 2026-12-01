@@ -1,0 +1,76 @@
+name: Inspect LegacyRecomp ZIP
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/inspect-legacyrecomp-zip.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect archive without extracting executables
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib, re, sys
+          archive = pathlib.Path("LegacyRecomp-main.zip")
+          if not archive.is_file():
+              print("ERROR: LegacyRecomp-main.zip not found at repository root")
+              sys.exit(1)
+          z = zipfile.ZipFile(archive)
+          bad = z.testzip()
+          print("ARCHIVE:", archive.name)
+          print("ZIP_INTEGRITY:", "OK" if bad is None else "BAD:" + bad)
+          infos = [i for i in z.infolist() if not i.is_dir()]
+          print("FILE_COUNT:", len(infos))
+          print("TOTAL_UNCOMPRESSED_BYTES:", sum(i.file_size for i in infos))
+          print("\n=== FILE PATHS ===")
+          for i in infos:
+              print(i.filename, " [", i.file_size, "bytes ]")
+          patterns = ("CMakeLists.txt", "CMakePresets.json", ".gitmodules", "vcpkg.json",
+                      "README.md", "LCE.toml", "imports.cpp", "heap.cpp", "memory.cpp",
+                      "xam.cpp", "xdm.cpp", "Config.cpp", "preload_executable.cpp")
+          selected = []
+          for i in infos:
+              base = pathlib.PurePosixPath(i.filename).name
+              if base in patterns:
+                  try:
+                      raw = z.read(i)
+                      text = raw.decode("utf-8", "replace")
+                  except Exception as e:
+                      text = "READ ERROR: " + str(e)
+                  selected.append((i.filename, text))
+          print("\n=== KEY FILE CONTENTS ===")
+          budget = 38000
+          for name, body in selected:
+              chunk = "\n--- " + name + " ---\n" + body
+              if len(chunk) > budget:
+                  chunk = chunk[:budget] + "\n[TRUNCATED: report size budget]\n"
+              print(chunk)
+              budget -= len(chunk)
+              if budget <= 0:
+                  break
+          print("\n=== WINDOWS / TU / IMPORT CONFIG SEARCH ===")
+          terms = re.compile(r"windows|win32|msvc|direct3d|vulkan|tu2|tu24|kernel|xam|import|xex|xexp|title.?id", re.I)
+          count = 0
+          for i in infos:
+              if not i.filename.lower().endswith((".cpp", ".h", ".hpp", ".c", ".cmake", ".txt", ".toml", ".md", ".json")):
+                  continue
+              try:
+                  body = z.read(i).decode("utf-8", "replace")
+              except Exception:
+                  continue
+              hits = [line.strip() for line in body.splitlines() if terms.search(line)]
+              if hits:
+                  print("\n[" + i.filename + "]")
+                  for line in hits[:35]:
+                      print(line[:300])
+                  count += 1
+                  if count >= 35:
+                      print("[search output capped]")
+                      break
+          PY
