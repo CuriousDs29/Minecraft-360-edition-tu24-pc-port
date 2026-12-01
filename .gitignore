@@ -1,0 +1,44 @@
+# Build output
+/build/
+/out/
+/cmake-build-*/
+/*.exe
+*.obj
+*.o
+*.lib
+*.dll
+*.pdb
+*.ilk
+*.exp
+
+# IDE and local configuration
+.vs/
+.vscode/
+.idea/
+CMakeUserPresets.json
+*.user
+*.suo
+
+# Local game files and copyrighted content — never commit
+/default.xex
+/default.xexp
+/default.exe
+/game_data/
+/disc/
+/cache/
+/user/
+/assets/
+/content/
+/DLC/
+*.xex
+*.xexp
+*.pkg
+*.iso
+*.god
+*.wad
+*.rom
+
+# Local secrets and logs
+.env
+.env.*
+*.log
