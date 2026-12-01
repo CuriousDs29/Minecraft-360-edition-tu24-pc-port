@@ -33,3 +33,8 @@ This repository is intended for original project source, generated recompilation
 ## Disclaimer
 
 This is an independent, experimental compatibility/recompilation project and is not affiliated with or endorsed by Microsoft or Mojang. Minecraft and Xbox are trademarks of their respective owners.
+
+
+## Latest uploaded source package
+
+The Stage 22 Windows source archive has been inspected; see [the archive inventory](docs/STAGE22_ARCHIVE_INVENTORY.md). It contains the Windows host project, runtime, tests, reports, third-party headers, and generated PPC source. Local `build/` outputs are excluded from source control. The complete source tree has **not yet been bulk-imported**; the generated PPC sources alone are about 130 MiB. Proprietary `default.xex` and `default.xexp` game files remain excluded from this public repository.
