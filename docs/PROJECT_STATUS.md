@@ -47,6 +47,9 @@ The user's actual `default.xex` was inspected and loaded directly. Its XEX2 meta
 
 The startup probe now enters `_xstart` and passes the previous CRT callback-list failure. A probe-only heap allocation shim and a minimal shared page at `0x67000000` let it proceed further. The next observed failure is an invalid resource/service object pointer (`0x111F0DFE`) in `sub_82288BF8`, after `sub_8228AF60`. This points to missing Xbox XAM/process resource-manager initialization; it is not a playable boot.
 
+
+A further local-only diagnostic experiment supplied a synthetic resource object for `sub_8228AF60` (not committed to the repository). That allowed the probe to pass `sub_82288BF8` and reach `sub_8242C518`. It then faulted while dereferencing guest address `0x0061005C`, read from a title global that appears to be a module/resource registration list supplied or initialized by the Xbox process environment. This confirms that more than the basic heap and CRT state is needed before normal title startup.
+
 The Stage 26 source handoff is available in the conversation as `TU24_Stage26_XEX_Startup_Probe.zip`. It does not include the user's XEX or any game assets. The repository now also contains `runtime/loader/xbox360_pe_loader.cpp`, a Windows XEX metadata checker, and a synthetic XEX loader CTest target.
 
 ## Current graphics status
