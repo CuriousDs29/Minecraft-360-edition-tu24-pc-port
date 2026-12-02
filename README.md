@@ -35,6 +35,12 @@ The repository now has a top-level CMake integration project and a Windows GitHu
 
 Run it from GitHub Actions using **Build and integrate TU24 Windows runtime**. The uploaded artifact is a development integration build, not a playable Minecraft executable. The XEX loader, title startup/import binding, complete kernel behavior, and Xenos shader/vertex/texture/EDRAM translation are still required before gameplay can work.
 
+## Latest runtime progress (Stage 26)
+
+The Stage 25 source archive was built locally with Clang 17: all 164 generated PPC translation units compiled and all 8 runtime/Xenos CTest checks passed. The user's actual `default.xex` was loaded directly as a flat XEX basefile (base `0x82000000`, span `0x2330000`, entry `0x82341E10`). The diagnostic probe now enters `_xstart` and passes the earlier CRT callback-list failure.
+
+The next blocker is Xbox XAM/process resource-manager initialization: startup reaches `sub_82288BF8` but receives an invalid resource/service object pointer. The project is not yet playable. Xenos draw packets are still not translated into Vulkan geometry; the current Vulkan app remains a window/presentation smoke test. See [project status](docs/PROJECT_STATUS.md) for exact verified results.
+
 ## Repository contents and legal boundary
 
 This repository is intended for original project source, generated recompilation source that can be shared, build scripts, tests, and documentation.
