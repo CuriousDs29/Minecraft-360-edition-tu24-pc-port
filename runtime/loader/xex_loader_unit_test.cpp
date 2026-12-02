@@ -24,7 +24,7 @@ void le32(std::vector<uint8_t>& b, size_t o, uint32_t v) {
 
 int main() {
     constexpr size_t data_offset = 0x5000;
-    constexpr size_t payload_size = 0x3000;
+    constexpr size_t payload_size = 0x4000;
     constexpr uint32_t entry_rva = 0x1000;
     std::vector<uint8_t> xex(data_offset + payload_size, 0);
 
@@ -49,7 +49,16 @@ int main() {
     le16(xex, data_offset + 0x98, 0x010B);
     le32(xex, data_offset + 0x98 + 16, entry_rva);
     le32(xex, data_offset + 0x98 + 28, uint32_t(PPC_IMAGE_BASE));
-    le32(xex, data_offset + 0x98 + 56, 0x2000);
+    le32(xex, data_offset + 0x98 + 56, 0x4000);
+
+    // The basefile contains bytes in the .data BSS tail, but PE semantics
+    // require that VirtualSize beyond SizeOfRawData be zero-filled.
+    const size_t section = data_offset + 0x80 + 24 + 0xE0;
+    le32(xex, section + 8, 0x1000);   // VirtualSize
+    le32(xex, section + 12, 0x2000); // VirtualAddress
+    le32(xex, section + 16, 0x0200); // SizeOfRawData
+    le32(xex, section + 20, 0x2000); // flat-image RVA marker, not used as source
+    std::fill(image + 0x2000, image + 0x3000, uint8_t(0xCC));
 
     // This marker is at a guest RVA. A PE raw-section loader would place it
     // somewhere else; a correct XEX flat-image loader preserves the RVA.
@@ -73,6 +82,10 @@ int main() {
         loaded.ImageSize() != PPC_IMAGE_SIZE ||
         loaded.EntryPoint() != PPC_IMAGE_BASE + entry_rva ||
         guest[PPC_IMAGE_BASE + 0x1234] != 0xA5 ||
+        guest[PPC_IMAGE_BASE + 0x2000] != 0xCC ||
+        guest[PPC_IMAGE_BASE + 0x21FF] != 0xCC ||
+        guest[PPC_IMAGE_BASE + 0x2200] != 0 ||
+        guest[PPC_IMAGE_BASE + 0x2FFF] != 0 ||
         guest[PPC_IMAGE_BASE + payload_size + 0x100] != 0) {
         std::fprintf(stderr, "XEX flat-image mapping verification failed\n");
         return 3;
