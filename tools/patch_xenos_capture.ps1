@@ -40,6 +40,7 @@ bool VulkanStartup::RecordXenosDraw(const XenosPipelineState&, const XenosDrawPa
   return impl_->frame_started;
 }
 "@
+$oldDraw = $oldDraw.Replace("`r`n", "`n")
 $newDraw = @"
 bool VulkanStartup::RecordXenosDraw(const XenosPipelineState& state, const XenosDrawPacket& draw) {
   // Preserve raw PM4 payload and normalized state for the next translation
@@ -49,6 +50,7 @@ bool VulkanStartup::RecordXenosDraw(const XenosPipelineState& state, const Xenos
   return impl_->frame_started;
 }
 "@
+$newDraw = $newDraw.Replace("`r`n", "`n")
 if ($source.Contains($oldDraw)) {
     $source = $source.Replace($oldDraw, $newDraw)
 } elseif (-not $source.Contains("impl_->draw_capture.Record(state, draw)")) {
@@ -61,6 +63,7 @@ uint64_t VulkanStartup::CapturedXenosDrawCount() const noexcept { return impl_->
 uint64_t VulkanStartup::DroppedXenosDrawCount() const noexcept { return impl_->draw_capture.DroppedCount(); }
 std::vector<CapturedXenosDraw> VulkanStartup::CapturedXenosDraws() const { return impl_->draw_capture.Snapshot(); }
 "@
+$extra = $extra.Replace("`r`n", "`n")
 if (-not $source.Contains("CapturedXenosDrawCount()")) {
     if (-not $source.Contains($getter)) { throw "VulkanStartup draw-count implementation anchor changed." }
     $source = $source.Replace($getter, $getter + "`r`n" + $extra.TrimEnd())
