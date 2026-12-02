@@ -5,6 +5,9 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# GitHub's Windows runner ships Clang 20 with a newer MSVC STL.
+add_compile_definitions(_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH)
+
 if(NOT DEFINED TU24_SOURCE_ROOT OR NOT EXISTS "${TU24_SOURCE_ROOT}/generated_cpp")
   message(FATAL_ERROR "Set TU24_SOURCE_ROOT to the extracted Minecraft_TU24_Stage4_17_Register_State source directory.")
 endif()
