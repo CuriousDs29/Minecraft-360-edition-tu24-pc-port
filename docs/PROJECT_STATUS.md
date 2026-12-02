@@ -52,9 +52,16 @@ A further local-only diagnostic experiment supplied a synthetic resource object 
 
 The Stage 26 source handoff is available in the conversation as `TU24_Stage26_XEX_Startup_Probe.zip`. It does not include the user's XEX or any game assets. The repository now also contains `runtime/loader/xbox360_pe_loader.cpp`, a Windows XEX metadata checker, and a synthetic XEX loader CTest target.
 
+
+## Stage 27 — Xenos draw-packet capture foundation
+
+The Windows build overlay now adds a bounded, thread-safe capture queue at the Vulkan recorder boundary. Each captured entry preserves the normalized `XenosPipelineState`, PM4 opcode, and raw draw-packet payload; the queue exposes snapshots and reports dropped entries when its fixed capacity is exceeded. `VulkanStartup::RecordXenosDraw` records packets instead of discarding their payload, while still reporting them as not rendered. A unit test verifies payload ownership, sequence ordering, and bounded-queue eviction.
+
+This is a graphics instrumentation milestone only. It does not translate Xenos shaders, vertex/index fetch, textures, EDRAM, or submit Minecraft geometry to Vulkan. The Windows CI workflow applies the overlay to the downloaded Stage 20 source before compiling.
+
 ## Current graphics status
 
-The Xenos ring/PM4/register-state tests pass, but `VulkanStartup::RecordXenosDraw()` still ignores draw packets. Xenos shader microcode, vertex fetch, textures, EDRAM targets/resolves, and actual Minecraft geometry submission are still unimplemented. The Vulkan window remains a smoke test.
+The Xenos ring/PM4/register-state tests pass, and `VulkanStartup::RecordXenosDraw()` now preserves PM4 payloads and normalized state in a bounded capture queue. Draw packets are still not rendered. Xenos shader microcode, vertex fetch, textures, EDRAM targets/resolves, and actual Minecraft geometry submission are still unimplemented. The Vulkan window remains a smoke test.
 
 ## Test evidence and caveats
 
