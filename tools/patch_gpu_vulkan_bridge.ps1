@@ -34,9 +34,14 @@ $kernelHeader = Join-Path $env:TU24_SOURCE_ROOT "runtime/kernel/xbox360_kernel_r
 $kernelSource = Join-Path $env:TU24_SOURCE_ROOT "runtime/kernel/xbox360_kernel_runtime.cpp"
 $kh = Read-Text $kernelHeader
 if (-not $kh.Contains('#include "xenos_pm4_processor.h"')) {
-    $kh = $kh.Replace("struct PPCContext;", "struct PPCContext;`n`n#include ""xenos_pm4_processor.h""")
+    $includeAnchor = "#include <cstddef>"
+    if (-not $kh.Contains($includeAnchor)) { throw "Kernel runtime include anchor changed." }
+    $kh = $kh.Replace($includeAnchor, $includeAnchor + "`n#include ""xenos_pm4_processor.h""")
 }
-$declAnchor = "void record_unimplemented_import(const char* name, const ::PPCContext& ctx) noexcept;"
+$declAnchor = "void record_unimplemented_import(const char* name) noexcept;"
+if (-not $kh.Contains($declAnchor)) {
+    $declAnchor = "void record_unimplemented_import(const char* name, const ::PPCContext& ctx) noexcept;"
+}
 $decl = $declAnchor + "`nvoid set_graphics_callbacks(xenos::Pm4Processor::Callbacks callbacks);"
 if (-not $kh.Contains("set_graphics_callbacks(")) {
     if (-not $kh.Contains($declAnchor)) { throw "Kernel runtime declaration anchor changed." }
