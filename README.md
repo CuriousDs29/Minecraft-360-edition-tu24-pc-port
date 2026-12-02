@@ -24,6 +24,17 @@ See [Project status](docs/PROJECT_STATUS.md) for the current verified milestones
 
 The Windows host project uses CMake, a Visual C++ toolchain, Vulkan headers/library, and SDL2. Build instructions will be expanded as the source tree is consolidated and made reproducible.
 
+## Windows integration build
+
+The repository now has a top-level CMake integration project and a Windows GitHub Actions workflow. The workflow downloads the TU24 source archive from the `zips` release and builds:
+
+- `tu24_generated`: all generated PowerPC-to-C++ title translation units, compiled as Windows object files.
+- `tu24_host_runtime.lib`: the existing Xbox kernel compatibility and Xenos command-processing modules.
+- `tu24_game_core.lib`: a static archive of the generated TU24 title code.
+- `tu24_vulkan_smoke.exe`: the SDL2/Vulkan host-window and presentation smoke test.
+
+Run it from GitHub Actions using **Build and integrate TU24 Windows runtime**. The uploaded artifact is a development integration build, not a playable Minecraft executable. The XEX loader, title startup/import binding, complete kernel behavior, and Xenos shader/vertex/texture/EDRAM translation are still required before gameplay can work.
+
 ## Repository contents and legal boundary
 
 This repository is intended for original project source, generated recompilation source that can be shared, build scripts, tests, and documentation.
