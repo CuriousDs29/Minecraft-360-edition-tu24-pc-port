@@ -48,6 +48,7 @@ add_library(tu24_host_runtime STATIC
   "${TU24_SOURCE_ROOT}/runtime/gpu/xenos_pipeline_state.cpp"
   "${TU24_SOURCE_ROOT}/runtime/gpu/xenos_graphics_runtime.cpp"
   "${TU24_SOURCE_ROOT}/runtime/gpu/xenos_render_backend.cpp"
+  runtime/compat/clang_float_builtins.cpp
 )
 target_include_directories(tu24_host_runtime PUBLIC
   "${TU24_SOURCE_ROOT}/headers"
@@ -111,6 +112,12 @@ if(BUILD_TESTING)
   )
   target_link_libraries(TU24_Xenos_Draw_Capture_Test PRIVATE Threads::Threads)
   add_test(NAME tu24_xenos_draw_capture COMMAND TU24_Xenos_Draw_Capture_Test)
+endif()
+
+if(BUILD_TESTING)
+  add_executable(TU24_Clang_Float_Builtins_Test runtime/compat/clang_float_builtins_test.cpp)
+  target_link_libraries(TU24_Clang_Float_Builtins_Test PRIVATE tu24_host_runtime)
+  add_test(NAME tu24_clang_float_builtins COMMAND TU24_Clang_Float_Builtins_Test)
 endif()
 
 if(BUILD_TESTING)
