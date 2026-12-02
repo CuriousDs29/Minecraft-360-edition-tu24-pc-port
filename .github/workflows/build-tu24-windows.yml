@@ -85,7 +85,9 @@ jobs:
         shell: pwsh
         run: |
           cmake --build build --parallel 2
-          ctest --test-dir build --output-on-failure
+          if ($LASTEXITCODE -ne 0) { throw "CMake build failed with exit code $LASTEXITCODE." }
+          ctest --test-dir build -C Release --output-on-failure
+          if ($LASTEXITCODE -ne 0) { throw "CTest failed with exit code $LASTEXITCODE." }
           $sdl = Join-Path $env:VCPKG_ACTUAL_ROOT "installed/x64-windows/bin/SDL2.dll"
           if (Test-Path $sdl) { Copy-Item $sdl "build/bin/SDL2.dll" -Force }
           $vulkanLoader = Join-Path $env:VULKAN_SDK "Bin/vulkan-1.dll"
