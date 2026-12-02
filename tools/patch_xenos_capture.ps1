@@ -7,7 +7,7 @@ if (-not (Test-Path $headerPath) -or -not (Test-Path $sourcePath)) {
     throw "VulkanStartup header/source not found in TU24 source archive."
 }
 
-$header = [System.IO.File]::ReadAllText($headerPath)
+$header = [System.IO.File]::ReadAllText($headerPath).Replace("`r`n", "`n")
 if (-not $header.Contains('#include "xenos_draw_capture.h"')) {
     $includeAnchor = '#include "../gpu/xenos_render_backend.h"'
     if (-not $header.Contains($includeAnchor)) { throw "VulkanStartup header include anchor changed." }
@@ -25,7 +25,7 @@ if (-not $header.Contains("CapturedXenosDrawCount()")) {
 }
 [System.IO.File]::WriteAllText($headerPath, $header, [System.Text.UTF8Encoding]::new($false))
 
-$source = [System.IO.File]::ReadAllText($sourcePath)
+$source = [System.IO.File]::ReadAllText($sourcePath).Replace("`r`n", "`n")
 if (-not $source.Contains("XenosDrawCapture draw_capture")) {
     $fieldAnchor = "  uint64_t ignored_draws = 0;"
     if (-not $source.Contains($fieldAnchor)) { throw "VulkanStartup Impl draw counter anchor changed." }
