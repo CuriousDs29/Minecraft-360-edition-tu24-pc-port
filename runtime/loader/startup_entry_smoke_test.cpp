@@ -47,6 +47,33 @@ void write_be32(uint8_t* p, uint32_t value) {
     p[2] = uint8_t(value >> 8); p[3] = uint8_t(value);
 }
 
+bool initialize_title_crt_state(uint8_t* guest) {
+    constexpr uint32_t critical_address = 0x82930A70u;
+    constexpr uint32_t list_address = 0x82930A8Cu;
+    if (!guest) return false;
+    uint8_t* list = guest + list_address;
+    const uint32_t flink = read_be32(list);
+    const uint32_t blink = read_be32(list + 4);
+    if (flink == 0 && blink == 0) {
+        write_be32(list, list_address);
+        write_be32(list + 4, list_address);
+    } else if (flink == 0 || blink == 0 || (flink & 3u) != 0 || (blink & 3u) != 0) {
+        return false;
+    }
+    uint8_t* critical = guest + critical_address;
+    bool all_zero = true;
+    for (size_t i = 0; i < 24; ++i) all_zero = all_zero && critical[i] == 0;
+    if (all_zero) {
+        write_be32(critical + 0, 0);
+        write_be32(critical + 4, 0xFFFFFFFFu);
+        write_be32(critical + 8, 0);
+        write_be32(critical + 12, 0);
+        write_be32(critical + 16, 0);
+        write_be32(critical + 20, 0);
+    }
+    return true;
+}
+
 bool map_xex_header(const std::string& path, xbox360::loader::GuestImage& image,
                     std::string& error) {
     std::ifstream file(path, std::ios::binary);
@@ -130,7 +157,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "XEX header mapping failed: %s\n", error.c_str());
         return 5;
     }
-    if (!xbox360::kernel::initialize_title_crt_state(guest)) {
+    if (!initialize_title_crt_state(guest)) {
         std::fprintf(stderr, "TU24 CRT callback registry is invalid or partially initialized\n");
         return 9;
     }
