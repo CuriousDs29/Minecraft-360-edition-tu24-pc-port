@@ -47,7 +47,7 @@ jobs:
       - name: Install SDL2 development package
         shell: pwsh
         run: |
-          vcpkg install sdl2:x64-windows
+          vcpkg install "sdl2[vulkan]:x64-windows"
           $vcpkgExe = (Get-Command vcpkg).Source
           $vcpkgRoot = Split-Path -Parent $vcpkgExe
           $sdlConfig = Join-Path $vcpkgRoot "installed/x64-windows/share/sdl2"
