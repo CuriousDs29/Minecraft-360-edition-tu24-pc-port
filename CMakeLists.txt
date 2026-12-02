@@ -51,4 +51,22 @@ target_link_libraries(tu24_host_runtime PUBLIC Threads::Threads tu24_vulkan_star
 target_compile_definitions(tu24_host_runtime PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 
 add_library(tu24_game_core STATIC $<TARGET_OBJECTS:tu24_generated>)
+
+# The XEX loader maps the XEX2 flat basefile payload directly at its guest
+# image base. This target is independent of title startup so it can be built
+# and verified on Windows before a full XAM boot is available.
+add_library(tu24_xex_loader STATIC runtime/loader/xbox360_pe_loader.cpp)
+target_include_directories(tu24_xex_loader PUBLIC
+  "${TU24_SOURCE_ROOT}/headers"
+  "${CMAKE_CURRENT_SOURCE_DIR}/runtime/loader"
+)
+target_compile_definitions(tu24_xex_loader PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+
+add_executable(TU24_XEX_Load_Check runtime/loader/xex_load_check.cpp)
+target_include_directories(TU24_XEX_Load_Check PRIVATE
+  "${TU24_SOURCE_ROOT}/headers"
+  "${CMAKE_CURRENT_SOURCE_DIR}/runtime/loader"
+)
+target_link_libraries(TU24_XEX_Load_Check PRIVATE tu24_xex_loader)
+
 target_link_libraries(tu24_game_core PUBLIC tu24_host_runtime)
