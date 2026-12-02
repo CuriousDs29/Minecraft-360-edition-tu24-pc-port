@@ -13,6 +13,7 @@ if(NOT DEFINED TU24_SOURCE_ROOT OR NOT EXISTS "${TU24_SOURCE_ROOT}/generated_cpp
 endif()
 
 find_package(Threads REQUIRED)
+include(CTest)
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
@@ -73,3 +74,13 @@ target_include_directories(TU24_XEX_Load_Check PRIVATE
 target_link_libraries(TU24_XEX_Load_Check PRIVATE tu24_xex_loader)
 
 target_link_libraries(tu24_game_core PUBLIC tu24_host_runtime)
+
+if(BUILD_TESTING)
+  add_executable(TU24_XEX_Loader_Unit_Test runtime/loader/xex_loader_unit_test.cpp)
+  target_include_directories(TU24_XEX_Loader_Unit_Test PRIVATE
+    "${TU24_SOURCE_ROOT}/headers"
+    "${CMAKE_CURRENT_SOURCE_DIR}/runtime/loader"
+  )
+  target_link_libraries(TU24_XEX_Loader_Unit_Test PRIVATE tu24_xex_loader)
+  add_test(NAME tu24_xex_loader_flat_image COMMAND TU24_XEX_Loader_Unit_Test)
+endif()
