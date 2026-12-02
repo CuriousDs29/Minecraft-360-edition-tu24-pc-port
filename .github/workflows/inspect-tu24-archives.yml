@@ -87,4 +87,4 @@ jobs:
         with:
           name: tu24-source-review
           path: report/source-review.txt
-          retention-days: 1
+          retention-days: 7
