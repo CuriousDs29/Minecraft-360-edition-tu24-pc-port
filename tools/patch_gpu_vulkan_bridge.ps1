@@ -34,7 +34,7 @@ $kernelHeader = Join-Path $env:TU24_SOURCE_ROOT "runtime/kernel/xbox360_kernel_r
 $kernelSource = Join-Path $env:TU24_SOURCE_ROOT "runtime/kernel/xbox360_kernel_runtime.cpp"
 $kh = Read-Text $kernelHeader
 if (-not $kh.Contains('#include "xenos_pm4_processor.h"')) {
-    $kh = $kh.Replace("struct PPCContext;", "struct PPCContext;`n`n#include \"xenos_pm4_processor.h\"")
+    $kh = $kh.Replace("struct PPCContext;", "struct PPCContext;`n`n#include ""xenos_pm4_processor.h""")
 }
 $declAnchor = "void record_unimplemented_import(const char* name, const ::PPCContext& ctx) noexcept;"
 $decl = $declAnchor + "`nvoid set_graphics_callbacks(xenos::Pm4Processor::Callbacks callbacks);"
