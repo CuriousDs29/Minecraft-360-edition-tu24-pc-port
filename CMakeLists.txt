@@ -21,7 +21,7 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
 
 set(SDL2_DIR "$ENV{VULKAN_SDK}/cmake/SDL2" CACHE PATH "SDL2 CMake package")
 add_subdirectory("${TU24_SOURCE_ROOT}/runtime/vulkan" "${CMAKE_BINARY_DIR}/vulkan")
-target_include_directories(tu24_vulkan_startup PRIVATE
+target_include_directories(tu24_vulkan_startup PUBLIC
   "${TU24_SOURCE_ROOT}/runtime/gpu"
   "${CMAKE_CURRENT_SOURCE_DIR}/runtime/gpu"
 )
