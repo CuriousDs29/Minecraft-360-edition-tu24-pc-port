@@ -114,3 +114,16 @@ A direct audit of the Stage 26 handoff archive found that its bundled `LoadXexIm
 The same BSS-tail audit also inspected `sub_82164DF0`: it treats the nearby guest address `0x82980974` as a zero-initialized object field and assigns it a counter value when the field is zero. The UTF-16-looking bytes present there in the raw flat payload are therefore not reliable initialized string data. This independently supports zeroing the section's BSS tail rather than preserving every trailing payload byte.
 
 This makes the prior “missing resource-manager object” diagnosis premature: the invalid pointer may have been stale bytes from an uninitialized BSS region. The direct startup probe must be rerun with the repository's corrected loader before selecting further XAM/process APIs. The synthetic loader test already verifies BSS-tail zero-fill; no successful full `_xstart` run is claimed yet.
+
+
+## Stage 30 — guest GPU ring to Vulkan capture wiring
+
+- Added callback injection to `GraphicsRuntime`, allowing the title's PM4 ring to forward draw and swap packets to a host renderer.
+- Added a kernel callback setter; `VdInitializeRingBuffer` passes the callbacks into the command-stream executor, and `VdSwap` reaches the renderer's swap callback.
+- Updated `XenosRenderBridge` to begin frames lazily before the first draw and to reset frame state after presentation.
+- The startup diagnostic now initializes `VulkanStartup`, attaches the bridge before invoking `_xstart`, and writes captured draw opcodes/payloads to `tu24_xenos_draws.txt` if the entry point returns.
+- Added a bridge lifecycle test covering begin/draw/present ordering.
+- Added Windows Clang ABI helpers for `roundevenf`, `__truncsfhf2`, and `__extendhfsf2`, plus tests for ties-to-even and IEEE-754 half conversion. The Windows link previously failed on the first two symbols.
+- These changes establish command routing and diagnostics only. No Xenos-to-Vulkan shader, vertex, texture, or EDRAM translation is implemented, and the title has not yet been demonstrated rendering on Windows.
+- Latest Windows CI run is pending; mark this stage validated only after its compile and tests pass.
+
