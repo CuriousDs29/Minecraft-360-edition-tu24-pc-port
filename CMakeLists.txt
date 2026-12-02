@@ -1,0 +1,54 @@
+cmake_minimum_required(VERSION 3.24)
+project(MinecraftTU24WindowsIntegration LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+if(NOT DEFINED TU24_SOURCE_ROOT OR NOT EXISTS "${TU24_SOURCE_ROOT}/generated_cpp")
+  message(FATAL_ERROR "Set TU24_SOURCE_ROOT to the extracted Minecraft_TU24_Stage4_17_Register_State source directory.")
+endif()
+
+find_package(Threads REQUIRED)
+
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
+
+set(SDL2_DIR "$ENV{VULKAN_SDK}/cmake/SDL2" CACHE PATH "SDL2 CMake package")
+add_subdirectory("${TU24_SOURCE_ROOT}/runtime/vulkan" "${CMAKE_BINARY_DIR}/vulkan")
+
+file(GLOB TU24_PPC_SOURCES CONFIGURE_DEPENDS "${TU24_SOURCE_ROOT}/generated_cpp/*.cpp")
+if(NOT TU24_PPC_SOURCES)
+  message(FATAL_ERROR "No generated PPC translation units found under ${TU24_SOURCE_ROOT}/generated_cpp")
+endif()
+
+add_library(tu24_generated OBJECT ${TU24_PPC_SOURCES})
+target_include_directories(tu24_generated PRIVATE
+  "${TU24_SOURCE_ROOT}/headers"
+  "${TU24_SOURCE_ROOT}/third_party/simde"
+)
+target_compile_definitions(tu24_generated PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+
+add_library(tu24_host_runtime STATIC
+  "${TU24_SOURCE_ROOT}/runtime/kernel/xbox360_kernel_runtime.cpp"
+  "${TU24_SOURCE_ROOT}/runtime/kernel/xbox360_unimplemented_imports.cpp"
+  "${TU24_SOURCE_ROOT}/runtime/gpu/xenos_gpu_memory.cpp"
+  "${TU24_SOURCE_ROOT}/runtime/gpu/xenos_command_stream.cpp"
+  "${TU24_SOURCE_ROOT}/runtime/gpu/xenos_pm4_processor.cpp"
+  "${TU24_SOURCE_ROOT}/runtime/gpu/xenos_pipeline_state.cpp"
+  "${TU24_SOURCE_ROOT}/runtime/gpu/xenos_graphics_runtime.cpp"
+  "${TU24_SOURCE_ROOT}/runtime/gpu/xenos_render_backend.cpp"
+)
+target_include_directories(tu24_host_runtime PUBLIC
+  "${TU24_SOURCE_ROOT}/headers"
+  "${TU24_SOURCE_ROOT}/third_party/simde"
+  "${TU24_SOURCE_ROOT}/runtime/kernel"
+  "${TU24_SOURCE_ROOT}/runtime/gpu"
+  "${TU24_SOURCE_ROOT}/runtime/vulkan"
+)
+target_link_libraries(tu24_host_runtime PUBLIC Threads::Threads tu24_vulkan_startup)
+target_compile_definitions(tu24_host_runtime PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+
+add_library(tu24_game_core STATIC $<TARGET_OBJECTS:tu24_generated>)
+target_link_libraries(tu24_game_core PUBLIC tu24_host_runtime)
