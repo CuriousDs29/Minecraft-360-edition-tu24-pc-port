@@ -19,9 +19,10 @@ $decls = @"
   uint64_t DroppedXenosDrawCount() const noexcept;
   std::vector<CapturedXenosDraw> CapturedXenosDraws() const;
 "@
+$decls = $decls.Replace("`r`n", "`n")
 if (-not $header.Contains("CapturedXenosDrawCount()")) {
     if (-not $header.Contains($declAnchor)) { throw "VulkanStartup draw-count declaration anchor changed." }
-    $header = $header.Replace($declAnchor, $declAnchor + "`r`n" + $decls.TrimEnd())
+    $header = $header.Replace($declAnchor, $declAnchor + "`n" + $decls.TrimEnd())
 }
 [System.IO.File]::WriteAllText($headerPath, $header, [System.Text.UTF8Encoding]::new($false))
 
@@ -29,7 +30,7 @@ $source = [System.IO.File]::ReadAllText($sourcePath).Replace("`r`n", "`n")
 if (-not $source.Contains("XenosDrawCapture draw_capture")) {
     $fieldAnchor = "  uint64_t ignored_draws = 0;"
     if (-not $source.Contains($fieldAnchor)) { throw "VulkanStartup Impl draw counter anchor changed." }
-    $source = $source.Replace($fieldAnchor, $fieldAnchor + "`r`n  XenosDrawCapture draw_capture{1024};")
+    $source = $source.Replace($fieldAnchor, $fieldAnchor + "`n  XenosDrawCapture draw_capture{1024};")
 }
 
 $oldDraw = @"
@@ -66,7 +67,7 @@ std::vector<CapturedXenosDraw> VulkanStartup::CapturedXenosDraws() const { retur
 $extra = $extra.Replace("`r`n", "`n")
 if (-not $source.Contains("CapturedXenosDrawCount()")) {
     if (-not $source.Contains($getter)) { throw "VulkanStartup draw-count implementation anchor changed." }
-    $source = $source.Replace($getter, $getter + "`r`n" + $extra.TrimEnd())
+    $source = $source.Replace($getter, $getter + "`n" + $extra.TrimEnd())
 }
 [System.IO.File]::WriteAllText($sourcePath, $source, [System.Text.UTF8Encoding]::new($false))
 Write-Host "Integrated bounded Xenos draw capture into VulkanStartup."
