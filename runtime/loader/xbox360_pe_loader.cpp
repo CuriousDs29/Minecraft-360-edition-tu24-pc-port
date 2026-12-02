@@ -245,11 +245,17 @@ bool GuestImage::LoadXexImage(const std::string& path, std::string& error) {
         error = "XEX basefile does not contain the expected Xbox 360 PowerPC PE header";
         return false;
     }
+    const uint16_t section_count = Read16(bytes, pe + 6);
     const uint16_t optional_size = Read16(bytes, pe + 20);
     const size_t optional = pe + 24;
     if (!RangeFits(optional, optional_size, bytes.size()) || optional_size < 64 ||
         Read16(bytes, optional) != kPe32Magic) {
         error = "XEX basefile PE optional header is truncated or unsupported";
+        return false;
+    }
+    const size_t section_table = optional + optional_size;
+    if (!RangeFits(section_table, size_t(section_count) * 40, bytes.size())) {
+        error = "XEX basefile PE section table is truncated";
         return false;
     }
     const uint32_t entry_rva = Read32(bytes, optional + 16);
@@ -271,6 +277,29 @@ bool GuestImage::LoadXexImage(const std::string& path, std::string& error) {
     auto* guest = static_cast<uint8_t*>(base_);
     std::memset(guest + image_base, 0, image_size);
     std::memcpy(guest + image_base, bytes.data() + basefile_offset, basefile_bytes);
+
+    // XEX basefiles are mapped by guest RVA, not by the embedded PE's stale
+    // raw-file offsets. Keep those initialized bytes, but zero each section's
+    // VirtualSize tail when it exceeds SizeOfRawData. In TU24's .data section
+    // this is the BSS range containing zero-initialized global pointers and
+    // counters; copying trailing payload bytes there makes CRT startup treat
+    // unrelated data as live pointers.
+    for (uint16_t i = 0; i < section_count; ++i) {
+        const size_t section = section_table + size_t(i) * 40;
+        const uint32_t virtual_size = Read32(bytes, section + 8);
+        const uint32_t virtual_address = Read32(bytes, section + 12);
+        const uint32_t raw_size = Read32(bytes, section + 16);
+        if (virtual_size == 0 || virtual_size <= raw_size) continue;
+        const uint64_t section_end = uint64_t(virtual_address) + virtual_size;
+        if (section_end > pe_image_size) {
+            error = "XEX section virtual range exceeds the embedded PE image size";
+            Release();
+            return false;
+        }
+        std::memset(guest + image_base + virtual_address + raw_size, 0,
+                    virtual_size - raw_size);
+    }
+
     image_base_ = image_base;
     image_size_ = image_size;
     entry_point_ = entry_point;
