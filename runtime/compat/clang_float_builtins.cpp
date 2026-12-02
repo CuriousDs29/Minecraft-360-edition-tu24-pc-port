@@ -15,24 +15,27 @@ extern "C" float roundevenf(float value) {
     return std::fmod(std::fabs(lower), 2.0f) == 0.0f ? lower : lower + 1.0f;
 }
 
-extern "C" uint16_t __truncsfhf2(float value) {
+extern "C" _Float16 __truncsfhf2(float value) {
     const uint32_t bits = std::bit_cast<uint32_t>(value);
     const uint16_t sign = static_cast<uint16_t>((bits >> 16) & 0x8000u);
     const uint32_t exponent = (bits >> 23) & 0xFFu;
     const uint32_t mantissa = bits & 0x7FFFFFu;
+    uint16_t result = sign;
 
     if (exponent == 0xFFu) {
-        if (mantissa == 0) return static_cast<uint16_t>(sign | 0x7C00u);
-        uint16_t payload = static_cast<uint16_t>(mantissa >> 13);
-        payload = static_cast<uint16_t>(payload | 0x0200u); // quiet NaN
-        return static_cast<uint16_t>(sign | 0x7C00u | payload);
+        if (mantissa == 0) result = static_cast<uint16_t>(sign | 0x7C00u);
+        else result = static_cast<uint16_t>(sign | 0x7C00u | (mantissa >> 13) | 0x0200u);
+        return __builtin_bit_cast(_Float16, result);
     }
 
     const int half_exponent = static_cast<int>(exponent) - 127 + 15;
-    if (half_exponent >= 31) return static_cast<uint16_t>(sign | 0x7C00u);
+    if (half_exponent >= 31) {
+        result = static_cast<uint16_t>(sign | 0x7C00u);
+        return __builtin_bit_cast(_Float16, result);
+    }
 
     if (half_exponent <= 0) {
-        if (half_exponent < -10) return sign;
+        if (half_exponent < -10) return __builtin_bit_cast(_Float16, result);
         const uint32_t significand = mantissa | 0x800000u;
         const unsigned shift = static_cast<unsigned>(14 - half_exponent);
         uint32_t rounded = significand >> shift;
@@ -40,7 +43,8 @@ extern "C" uint16_t __truncsfhf2(float value) {
         const uint32_t remainder = significand & remainder_mask;
         const uint32_t halfway = uint32_t{1} << (shift - 1u);
         if (remainder > halfway || (remainder == halfway && (rounded & 1u))) ++rounded;
-        return static_cast<uint16_t>(sign | static_cast<uint16_t>(rounded));
+        result = static_cast<uint16_t>(sign | static_cast<uint16_t>(rounded));
+        return __builtin_bit_cast(_Float16, result);
     }
 
     uint32_t half_mantissa = mantissa >> 13;
@@ -51,9 +55,42 @@ extern "C" uint16_t __truncsfhf2(float value) {
         if (half_mantissa == 0x400u) {
             half_mantissa = 0;
             half_exp_bits += 0x400u;
-            if (half_exp_bits >= 0x7C00u) return static_cast<uint16_t>(sign | 0x7C00u);
+            if (half_exp_bits >= 0x7C00u) {
+                result = static_cast<uint16_t>(sign | 0x7C00u);
+                return __builtin_bit_cast(_Float16, result);
+            }
         }
     }
-    return static_cast<uint16_t>(sign | half_exp_bits | half_mantissa);
+    result = static_cast<uint16_t>(sign | half_exp_bits | half_mantissa);
+    return __builtin_bit_cast(_Float16, result);
+}
+
+extern "C" float __extendhfsf2(_Float16 value) {
+    const uint16_t half = __builtin_bit_cast(uint16_t, value);
+    const uint32_t sign = uint32_t(half & 0x8000u) << 16;
+    const uint32_t exponent = (half >> 10) & 0x1Fu;
+    uint32_t mantissa = half & 0x03FFu;
+    uint32_t bits = sign;
+
+    if (exponent == 0) {
+        if (mantissa == 0) {
+            bits = sign;
+        } else {
+            int unbiased_exponent = -14;
+            while ((mantissa & 0x0400u) == 0) {
+                mantissa <<= 1;
+                --unbiased_exponent;
+            }
+            mantissa &= 0x03FFu;
+            bits |= static_cast<uint32_t>(unbiased_exponent + 127) << 23;
+            bits |= mantissa << 13;
+        }
+    } else if (exponent == 0x1Fu) {
+        bits |= 0x7F800000u | (mantissa << 13);
+    } else {
+        bits |= (exponent - 15u + 127u) << 23;
+        bits |= mantissa << 13;
+    }
+    return std::bit_cast<float>(bits);
 }
 #endif
