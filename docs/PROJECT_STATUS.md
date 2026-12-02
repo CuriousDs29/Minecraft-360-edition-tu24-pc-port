@@ -110,4 +110,7 @@ The Windows runner compiled the TU24 generated title objects, host runtime, XEX 
 
 A direct audit of the Stage 26 handoff archive found that its bundled `LoadXexImage()` copied the flat XEX payload but did not contain the BSS-tail zero-fill described in its handoff notes. The current repository loader does contain that correction. Testing the current zero-fill rule against the user's `default.xex` showed that guest address `0x829D56CC` contains `0x111F0DFE` in the raw flat payload but becomes `0x00000000` after mapping, because it lies in the embedded PE `.data` section's `VirtualSize - SizeOfRawData` tail. The earlier startup fault reported the same `0x111F0DFE` value after `sub_8228AF60`.
 
+
+The same BSS-tail audit also inspected `sub_82164DF0`: it treats the nearby guest address `0x82980974` as a zero-initialized object field and assigns it a counter value when the field is zero. The UTF-16-looking bytes present there in the raw flat payload are therefore not reliable initialized string data. This independently supports zeroing the section's BSS tail rather than preserving every trailing payload byte.
+
 This makes the prior “missing resource-manager object” diagnosis premature: the invalid pointer may have been stale bytes from an uninitialized BSS region. The direct startup probe must be rerun with the repository's corrected loader before selecting further XAM/process APIs. The synthetic loader test already verifies BSS-tail zero-fill; no successful full `_xstart` run is claimed yet.
