@@ -99,3 +99,8 @@ With this correction in the local Stage 25 startup probe, the previous fault at 
 - The Vulkan startup target now exports its GPU include path so the smoke executable can compile the draw-capture interface.
 - Windows CI runs and verifies the startup-probe executable as part of the integration artifact. Awaiting the latest Windows run before marking the milestone built.
 
+
+
+## Windows CI verification — 2026-12-02
+
+The Windows runner compiled the TU24 generated title objects, host runtime, XEX loader, and XEX loader test executable. The `tu24_xex_loader_flat_image` CTest passed, including the new BSS zero-fill regression check. The overall job then stopped because the patched Vulkan startup header included the draw-capture header without its `../gpu/` relative path; the patch script now uses the correct relative include and the workflow now stops immediately on build/test failures. A fresh Windows CI run is pending. The Xenos draw-capture CTest did not run in the failed attempt because the Vulkan target failed before the test executable was linked.
