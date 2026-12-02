@@ -104,3 +104,10 @@ With this correction in the local Stage 25 startup probe, the previous fault at 
 ## Windows CI verification — 2026-12-02
 
 The Windows runner compiled the TU24 generated title objects, host runtime, XEX loader, and XEX loader test executable. The `tu24_xex_loader_flat_image` CTest passed, including the new BSS zero-fill regression check. The overall job then stopped because the patched Vulkan startup header included the draw-capture header without its `../gpu/` relative path; the patch script now uses the correct relative include and the workflow now stops immediately on build/test failures. A fresh Windows CI run is pending. The Xenos draw-capture CTest did not run in the failed attempt because the Vulkan target failed before the test executable was linked.
+
+
+## Stage 29 — XEX BSS pointer audit
+
+A direct audit of the Stage 26 handoff archive found that its bundled `LoadXexImage()` copied the flat XEX payload but did not contain the BSS-tail zero-fill described in its handoff notes. The current repository loader does contain that correction. Testing the current zero-fill rule against the user's `default.xex` showed that guest address `0x829D56CC` contains `0x111F0DFE` in the raw flat payload but becomes `0x00000000` after mapping, because it lies in the embedded PE `.data` section's `VirtualSize - SizeOfRawData` tail. The earlier startup fault reported the same `0x111F0DFE` value after `sub_8228AF60`.
+
+This makes the prior “missing resource-manager object” diagnosis premature: the invalid pointer may have been stale bytes from an uninitialized BSS region. The direct startup probe must be rerun with the repository's corrected loader before selecting further XAM/process APIs. The synthetic loader test already verifies BSS-tail zero-fill; no successful full `_xstart` run is claimed yet.
