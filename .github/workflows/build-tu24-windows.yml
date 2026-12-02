@@ -79,10 +79,12 @@ jobs:
         shell: pwsh
         run: |
           cmake --build build --parallel 2
+          ctest --test-dir build --output-on-failure
           $sdl = Join-Path $env:VCPKG_ACTUAL_ROOT "installed/x64-windows/bin/SDL2.dll"
           if (Test-Path $sdl) { Copy-Item $sdl "build/bin/SDL2.dll" -Force }
           if (!(Test-Path "build/bin/tu24_vulkan_smoke.exe")) { throw "Vulkan smoke executable was not produced." }
           if (!(Test-Path "build/bin/TU24_XEX_Load_Check.exe")) { throw "XEX loader check executable was not produced." }
+          if (!(Test-Path "build/bin/TU24_XEX_Loader_Unit_Test.exe")) { throw "XEX loader unit test executable was not produced." }
           if (!(Test-Path "build/lib/tu24_game_core.lib")) { throw "Generated TU24 game-core library was not produced." }
           if (!(Test-Path "build/lib/tu24_host_runtime.lib")) { throw "TU24 host-runtime library was not produced." }
 
