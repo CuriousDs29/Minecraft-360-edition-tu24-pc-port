@@ -1,5 +1,4 @@
 #include <bit>
-#include <cmath>
 #include <cstdint>
 
 #if defined(_WIN32)
@@ -7,12 +6,29 @@
 // The Windows runner's Clang distribution does not link the builtins archive
 // automatically, so provide the two required ABI helpers here.
 extern "C" float roundevenf(float value) {
-    if (!std::isfinite(value) || value == 0.0f) return value;
-    const float lower = std::floor(value);
-    const float fraction = value - lower;
-    if (fraction < 0.5f) return lower;
-    if (fraction > 0.5f) return lower + 1.0f;
-    return std::fmod(std::fabs(lower), 2.0f) == 0.0f ? lower : lower + 1.0f;
+    const uint32_t bits = std::bit_cast<uint32_t>(value);
+    const uint32_t sign = bits & 0x80000000u;
+    const uint32_t exponent = (bits >> 23) & 0xFFu;
+    if (exponent == 0xFFu) return value;
+
+    const int unbiased_exponent = exponent == 0
+        ? -126 : static_cast<int>(exponent) - 127;
+    if (unbiased_exponent < -1) return std::bit_cast<float>(sign);
+    if (unbiased_exponent == -1) {
+        const uint32_t magnitude = bits & 0x7FFFFFFFu;
+        return std::bit_cast<float>(sign | (magnitude > 0x3F000000u ? 0x3F800000u : 0u));
+    }
+    if (unbiased_exponent >= 23) return value;
+
+    const unsigned shift = static_cast<unsigned>(23 - unbiased_exponent);
+    const uint32_t fractional_mask = (uint32_t{1} << shift) - 1u;
+    const uint32_t fraction = bits & fractional_mask;
+    const uint32_t halfway = uint32_t{1} << (shift - 1u);
+    uint32_t rounded = bits & ~fractional_mask;
+    const bool integer_is_odd = ((rounded >> shift) & 1u) != 0;
+    if (fraction > halfway || (fraction == halfway && integer_is_odd))
+        rounded += uint32_t{1} << shift;
+    return std::bit_cast<float>(rounded);
 }
 
 extern "C" _Float16 __truncsfhf2(float value) {
