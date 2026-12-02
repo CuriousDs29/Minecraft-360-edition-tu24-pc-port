@@ -21,6 +21,10 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
 
 set(SDL2_DIR "$ENV{VULKAN_SDK}/cmake/SDL2" CACHE PATH "SDL2 CMake package")
 add_subdirectory("${TU24_SOURCE_ROOT}/runtime/vulkan" "${CMAKE_BINARY_DIR}/vulkan")
+target_include_directories(tu24_vulkan_startup PRIVATE
+  "${TU24_SOURCE_ROOT}/runtime/gpu"
+  "${CMAKE_CURRENT_SOURCE_DIR}/runtime/gpu"
+)
 
 file(GLOB TU24_PPC_SOURCES "${TU24_SOURCE_ROOT}/generated_cpp/*.cpp")
 if(NOT TU24_PPC_SOURCES)
@@ -84,4 +88,13 @@ if(BUILD_TESTING)
   )
   target_link_libraries(TU24_XEX_Loader_Unit_Test PRIVATE tu24_xex_loader)
   add_test(NAME tu24_xex_loader_flat_image COMMAND TU24_XEX_Loader_Unit_Test)
+endif()
+
+if(BUILD_TESTING)
+  add_executable(TU24_Xenos_Draw_Capture_Test runtime/gpu/xenos_draw_capture_test.cpp)
+  target_include_directories(TU24_Xenos_Draw_Capture_Test PRIVATE
+    "${TU24_SOURCE_ROOT}/runtime/gpu"
+    "${CMAKE_CURRENT_SOURCE_DIR}/runtime/gpu"
+  )
+  add_test(NAME tu24_xenos_draw_capture COMMAND TU24_Xenos_Draw_Capture_Test)
 endif()
