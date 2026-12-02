@@ -9,6 +9,7 @@ on:
       - "runtime/gpu/**"
       - "tools/patch_windows_source.ps1"
       - "tools/patch_xenos_capture.ps1"
+      - "tools/patch_startup_probe.ps1"
       - ".github/workflows/build-tu24-windows.yml"
   workflow_dispatch:
 
@@ -76,6 +77,10 @@ jobs:
       - name: Capture Xenos draw packets for later Vulkan translation
         shell: pwsh
         run: ./tools/patch_xenos_capture.ps1
+
+      - name: Prepare generated TU24 startup entry probe
+        shell: pwsh
+        run: ./tools/patch_startup_probe.ps1
 
       - name: Configure integrated Windows build
         shell: pwsh
