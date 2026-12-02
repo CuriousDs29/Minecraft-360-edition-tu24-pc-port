@@ -38,6 +38,21 @@ The file named `default.exe` produced by the XexTool base-image operation is an 
 5. Implement and test the required kernel/runtime APIs incrementally.
 6. Add Xenos graphics translation and asset/audio/input support.
 
+
+## Stage 26 — direct XEX startup probe (2026-12-02)
+
+The Stage 25 source in the user's Library was built locally with Clang 17 on Linux x86-64. All 164 generated PPC translation units compiled, and all 8 CTest checks passed (five Xenos tests, startup-import test, Stage 24 runtime test, and generated CRT callback-list test).
+
+The user's actual `default.xex` was inspected and loaded directly. Its XEX2 metadata matches the generated build: image base `0x82000000`, image span `0x2330000`, and entry point `0x82341E10`. The XEX payload is a flat basefile image beginning at data offset `0x5000`; loading it as a conventional PE using section raw-file offsets corrupts guest data. A new `GuestImage::LoadXexImage()` validates the XEX metadata and maps the flat payload correctly.
+
+The startup probe now enters `_xstart` and passes the previous CRT callback-list failure. A probe-only heap allocation shim and a minimal shared page at `0x67000000` let it proceed further. The next observed failure is an invalid resource/service object pointer (`0x111F0DFE`) in `sub_82288BF8`, after `sub_8228AF60`. This points to missing Xbox XAM/process resource-manager initialization; it is not a playable boot.
+
+The Stage 26 source handoff is available in the conversation as `TU24_Stage26_XEX_Startup_Probe.zip`. It does not include the user's XEX or any game assets.
+
+## Current graphics status
+
+The Xenos ring/PM4/register-state tests pass, but `VulkanStartup::RecordXenosDraw()` still ignores draw packets. Xenos shader microcode, vertex fetch, textures, EDRAM targets/resolves, and actual Minecraft geometry submission are still unimplemented. The Vulkan window remains a smoke test.
+
 ## Test evidence and caveats
 
 The milestones above reflect the tests and build outputs recorded during development. A passing smoke test validates only the specific subsystem exercised; it is not evidence that the full game boots.
