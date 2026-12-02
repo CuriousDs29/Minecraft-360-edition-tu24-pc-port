@@ -87,3 +87,15 @@ The archive's `headers/ppc_config.h` sets `PPC_IMAGE_BASE=0x82000000` and `PPC_I
 A local startup probe using the user's actual `default.xex` exposed a loader issue: after mapping the XEX flat payload by guest RVA, bytes in the embedded PE `.data` section's `VirtualSize - SizeOfRawData` tail were being copied as if initialized. Those bytes included unrelated payload data where zero-initialized global pointers/counters are expected. The loader now keeps the flat-RVA mapping but zero-fills each section's uninitialized tail using the embedded PE section table. The synthetic XEX CTest now plants nonzero bytes in a BSS tail and verifies that the loader clears them while preserving initialized bytes.
 
 With this correction in the local Stage 25 startup probe, the previous fault at guest address `0x0061005C` no longer occurs and startup proceeds into additional title heap constructors. The next blocker is incomplete Xbox heap/free-list initialization in the probe shim; the later heap experiments are local diagnostics only and are not treated as a completed kernel implementation. No title screen or playable game has been reached.
+
+
+## Stage 28 — Windows startup probe integration
+
+- Added `runtime/loader/startup_entry_smoke_test.cpp`, a direct XEX2 flat-image startup probe based on the Stage 26 diagnostic harness.
+- Added `TU24_Startup_Entry_Check.exe` to the top-level CMake integration and Windows artifact checks.
+- The probe initializes only the observed CRT callback-list sentinel, a minimal critical-section structure, guest stack/TLS, and a temporary host-backed process-heap bridge; it verifies the three known startup thunk mappings before invoking the generated `_xstart`.
+- The probe is diagnostic only. The known Stage 26 run proceeds into title startup but stops on incomplete Xbox XAM/process resource-manager initialization. This work does not claim successful game boot.
+- A Windows-safe source patch removes the generated PPC weak alias for `sub_82346048` so the probe's process-heap override does not collide under the MSVC/COFF ABI.
+- The Vulkan startup target now exports its GPU include path so the smoke executable can compile the draw-capture interface.
+- Windows CI runs and verifies the startup-probe executable as part of the integration artifact. Awaiting the latest Windows run before marking the milestone built.
+
