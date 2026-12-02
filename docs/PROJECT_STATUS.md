@@ -81,3 +81,9 @@ The archive's `headers/ppc_config.h` sets `PPC_IMAGE_BASE=0x82000000` and `PPC_I
 - Added a Windows GitHub Actions workflow that downloads the Stage 20 source release and builds the integration targets.
 - Workflow run: https://github.com/CuriousDs29/Minecraft-360-edition-tu24-pc-port/actions/runs/46835781624
 - Do not mark the integration build complete until the Windows job succeeds and the artifact is present.
+
+## XEX BSS zero-fill correction — 2026-12-02
+
+A local startup probe using the user's actual `default.xex` exposed a loader issue: after mapping the XEX flat payload by guest RVA, bytes in the embedded PE `.data` section's `VirtualSize - SizeOfRawData` tail were being copied as if initialized. Those bytes included unrelated payload data where zero-initialized global pointers/counters are expected. The loader now keeps the flat-RVA mapping but zero-fills each section's uninitialized tail using the embedded PE section table. The synthetic XEX CTest now plants nonzero bytes in a BSS tail and verifies that the loader clears them while preserving initialized bytes.
+
+With this correction in the local Stage 25 startup probe, the previous fault at guest address `0x0061005C` no longer occurs and startup proceeds into additional title heap constructors. The next blocker is incomplete Xbox heap/free-list initialization in the probe shim; the later heap experiments are local diagnostics only and are not treated as a completed kernel implementation. No title screen or playable game has been reached.
