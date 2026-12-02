@@ -1,0 +1,46 @@
+name: Build ReXGlue SDK (Windows)
+
+on:
+  push:
+    branches:
+      - rexglue-evaluation
+    paths:
+      - .github/workflows/rexglue-sdk-build.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-sdk:
+    runs-on: windows-latest
+    steps:
+      - name: Check out ReXGlue with submodules
+        uses: actions/checkout@v4
+        with:
+          repository: rexglue/rexglue-sdk
+          ref: main
+          submodules: recursive
+          path: rexglue-sdk
+
+      - name: Show toolchain
+        shell: pwsh
+        run: |
+          cmake --version
+          cmake --list-presets -S rexglue-sdk
+
+      - name: Configure ReXGlue
+        run: cmake --preset win-amd64
+        working-directory: rexglue-sdk
+
+      - name: Build and install ReXGlue SDK
+        run: cmake --build out/build/win-amd64 --target install --config Release --parallel 2
+        working-directory: rexglue-sdk
+
+      - name: Upload Windows SDK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rexglue-sdk-win-amd64
+          path: rexglue-sdk/out/install/win-amd64
+          if-no-files-found: error
+          compression-level: 6
