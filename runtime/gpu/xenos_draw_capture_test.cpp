@@ -16,6 +16,8 @@ int main() {
   packet.pm4_opcode = 0x36;
   packet.payload = payload;
   if (!capture.Record(state, packet)) return 1;
+  const auto first_snapshot = capture.Snapshot();
+  if (first_snapshot.size() != 1 || first_snapshot[0].payload[0] != 0x1234) return 10;
   payload[0] = 0xFFFFFFFF;
 
   packet.pm4_opcode = 0x37;
