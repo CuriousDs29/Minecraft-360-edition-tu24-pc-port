@@ -62,6 +62,7 @@ add_library(tu24_game_core STATIC $<TARGET_OBJECTS:tu24_generated>)
 add_library(tu24_xex_loader STATIC runtime/loader/xbox360_pe_loader.cpp)
 target_include_directories(tu24_xex_loader PUBLIC
   "${TU24_SOURCE_ROOT}/headers"
+  "${TU24_SOURCE_ROOT}/third_party/simde"
   "${CMAKE_CURRENT_SOURCE_DIR}/runtime/loader"
 )
 target_compile_definitions(tu24_xex_loader PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
