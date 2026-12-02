@@ -24,6 +24,7 @@ add_subdirectory("${TU24_SOURCE_ROOT}/runtime/vulkan" "${CMAKE_BINARY_DIR}/vulka
 target_include_directories(tu24_vulkan_startup PUBLIC
   "${TU24_SOURCE_ROOT}/runtime/gpu"
   "${CMAKE_CURRENT_SOURCE_DIR}/runtime/gpu"
+  "${TU24_SOURCE_ROOT}/runtime/vulkan"
 )
 
 file(GLOB TU24_PPC_SOURCES "${TU24_SOURCE_ROOT}/generated_cpp/*.cpp")
@@ -88,7 +89,7 @@ target_include_directories(TU24_Startup_Entry_Check PRIVATE
   "${TU24_SOURCE_ROOT}/runtime/loader"
   "${TU24_SOURCE_ROOT}/runtime/gpu"
 )
-target_link_libraries(TU24_Startup_Entry_Check PRIVATE tu24_game_core tu24_xex_loader)
+target_link_libraries(TU24_Startup_Entry_Check PRIVATE tu24_game_core tu24_xex_loader tu24_vulkan_startup)
 
 target_link_libraries(tu24_game_core PUBLIC tu24_host_runtime)
 
@@ -110,4 +111,16 @@ if(BUILD_TESTING)
   )
   target_link_libraries(TU24_Xenos_Draw_Capture_Test PRIVATE Threads::Threads)
   add_test(NAME tu24_xenos_draw_capture COMMAND TU24_Xenos_Draw_Capture_Test)
+endif()
+
+if(BUILD_TESTING)
+  add_executable(TU24_Xenos_Render_Bridge_Test runtime/gpu/xenos_render_bridge_test.cpp)
+  target_include_directories(TU24_Xenos_Render_Bridge_Test PRIVATE
+    "${TU24_SOURCE_ROOT}/headers"
+    "${TU24_SOURCE_ROOT}/third_party/simde"
+    "${TU24_SOURCE_ROOT}/runtime/gpu"
+    "${CMAKE_CURRENT_SOURCE_DIR}/runtime/gpu"
+  )
+  target_link_libraries(TU24_Xenos_Render_Bridge_Test PRIVATE tu24_host_runtime)
+  add_test(NAME tu24_xenos_render_bridge COMMAND TU24_Xenos_Render_Bridge_Test)
 endif()
