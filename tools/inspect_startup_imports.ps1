@@ -25,8 +25,8 @@ foreach ($root in $roots) {
         for ($i = 0; $i -lt $lines.Length; $i++) {
             foreach ($name in $targets) {
                 if ($lines[$i].IndexOf($name, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
-                    $start = [Math]::Max(0, $i - 5)
-                    $end = [Math]::Min($lines.Length - 1, $i + 18)
+                    $start = [Math]::Max(0, $i - 40)
+                    $end = [Math]::Min($lines.Length - 1, $i + 40)
                     Write-Host ""
                     Write-Host ("--- {0}:{1} [{2}] ---" -f $file.FullName, ($i + 1), $name)
                     for ($j = $start; $j -le $end; $j++) {
