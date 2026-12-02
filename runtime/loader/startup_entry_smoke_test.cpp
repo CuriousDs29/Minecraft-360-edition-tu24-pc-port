@@ -149,6 +149,15 @@ int main(int argc, char** argv) {
         return 4;
     }
     auto* guest = static_cast<uint8_t*>(image.Base());
+    // This .data BSS global contained 0x111F0DFE in the raw flat payload.
+    // The PE VirtualSize tail must be zero-filled before title startup.
+    constexpr uint32_t kResourceRegistryGlobal = 0x829D56CCu;
+    const uint32_t bss_value = read_be32(guest + kResourceRegistryGlobal);
+    std::printf("XEX BSS check [0x%08X] = 0x%08X\\n", kResourceRegistryGlobal, bss_value);
+    if (bss_value != 0) {
+        std::fprintf(stderr, "XEX loader did not zero-fill the observed .data BSS pointer\\n");
+        return 10;
+    }
     write_be32(guest + 0x829E59D4u, 0x90000000u);
     const uint64_t heap_alloc_slot = uint64_t(PPC_IMAGE_BASE) + PPC_IMAGE_SIZE +
         (uint64_t(0x82346048u - PPC_CODE_BASE) * 2u);
