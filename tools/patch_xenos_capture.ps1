@@ -30,7 +30,7 @@ $source = [System.IO.File]::ReadAllText($sourcePath).Replace("`r`n", "`n")
 if (-not $source.Contains("XenosDrawCapture draw_capture")) {
     $fieldAnchor = "  uint64_t ignored_draws = 0;"
     if (-not $source.Contains($fieldAnchor)) { throw "VulkanStartup Impl draw counter anchor changed." }
-    $source = $source.Replace($fieldAnchor, $fieldAnchor + "`n  XenosDrawCapture draw_capture{1024};")
+    $source = $source.Replace($fieldAnchor, $fieldAnchor + "`n  std::unique_ptr<XenosDrawCapture> draw_capture = std::make_unique<XenosDrawCapture>(1024);")
 }
 
 $oldDraw = @"
@@ -46,7 +46,7 @@ $newDraw = @"
 bool VulkanStartup::RecordXenosDraw(const XenosPipelineState& state, const XenosDrawPacket& draw) {
   // Preserve raw PM4 payload and normalized state for the next translation
   // stage. This is capture only; it does not submit Vulkan draw commands.
-  impl_->draw_capture.Record(state, draw);
+  impl_->draw_capture->Record(state, draw);
   ++impl_->ignored_draws;
   return impl_->frame_started;
 }
@@ -60,9 +60,9 @@ if ($source.Contains($oldDraw)) {
 
 $getter = "uint64_t VulkanStartup::IgnoredXenosDrawCount() const noexcept { return impl_->ignored_draws; }"
 $extra = @"
-uint64_t VulkanStartup::CapturedXenosDrawCount() const noexcept { return impl_->draw_capture.Size(); }
-uint64_t VulkanStartup::DroppedXenosDrawCount() const noexcept { return impl_->draw_capture.DroppedCount(); }
-std::vector<CapturedXenosDraw> VulkanStartup::CapturedXenosDraws() const { return impl_->draw_capture.Snapshot(); }
+uint64_t VulkanStartup::CapturedXenosDrawCount() const noexcept { return impl_->draw_capture->Size(); }
+uint64_t VulkanStartup::DroppedXenosDrawCount() const noexcept { return impl_->draw_capture->DroppedCount(); }
+std::vector<CapturedXenosDraw> VulkanStartup::CapturedXenosDraws() const { return impl_->draw_capture->Snapshot(); }
 "@
 $extra = $extra.Replace("`r`n", "`n")
 if (-not $source.Contains("CapturedXenosDrawCount()")) {
