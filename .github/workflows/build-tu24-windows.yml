@@ -6,7 +6,9 @@ on:
     paths:
       - "CMakeLists.txt"
       - "runtime/loader/**"
+      - "runtime/gpu/**"
       - "tools/patch_windows_source.ps1"
+      - "tools/patch_xenos_capture.ps1"
       - ".github/workflows/build-tu24-windows.yml"
   workflow_dispatch:
 
@@ -71,6 +73,10 @@ jobs:
         shell: pwsh
         run: ./tools/patch_windows_source.ps1
 
+      - name: Capture Xenos draw packets for later Vulkan translation
+        shell: pwsh
+        run: ./tools/patch_xenos_capture.ps1
+
       - name: Configure integrated Windows build
         shell: pwsh
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl -DTU24_SOURCE_ROOT="$env:TU24_SOURCE_ROOT" -DSDL2_DIR="$env:SDL2_DIR"
@@ -87,6 +93,7 @@ jobs:
           if (!(Test-Path "build/bin/tu24_vulkan_smoke.exe")) { throw "Vulkan smoke executable was not produced." }
           if (!(Test-Path "build/bin/TU24_XEX_Load_Check.exe")) { throw "XEX loader check executable was not produced." }
           if (!(Test-Path "build/bin/TU24_XEX_Loader_Unit_Test.exe")) { throw "XEX loader unit test executable was not produced." }
+          if (!(Test-Path "build/bin/TU24_Xenos_Draw_Capture_Test.exe")) { throw "Xenos draw capture test executable was not produced." }
           if (!(Test-Path "build/lib/tu24_game_core.lib")) { throw "Generated TU24 game-core library was not produced." }
           if (!(Test-Path "build/lib/tu24_host_runtime.lib")) { throw "TU24 host-runtime library was not produced." }
 
