@@ -50,6 +50,14 @@ The Windows integration build now includes `TU24_Startup_Entry_Check.exe`. With 
 
 This is a diagnostic probe, not the final game launcher. It uses a temporary host-backed process-heap bridge and may stop at a later missing Xbox kernel/XAM service. It writes `tu24_import_trace.log` in its working directory. Do not upload or commit the user's XEX or game assets to this public repository.
 
+## Guest GPU command-ring capture
+
+The startup diagnostic initializes the Vulkan host and connects the guest Xenos ring-buffer path to the Vulkan draw-capture boundary. The current path is:
+
+`CP_RB_WPTR` MMIO write → `GraphicsRuntime` → recursive PM4 command execution → `XenosRenderBridge` → bounded draw capture in `VulkanStartup`.
+
+The bridge begins a Vulkan frame before the first captured draw and presents on a swap callback. When `_xstart` returns, the diagnostic writes captured PM4 draw payloads to `tu24_xenos_draws.txt`. This validates command routing and captures state; it does **not** translate Xenos shaders, vertex fetch, textures, or EDRAM into Vulkan draw calls, so the window is not yet Minecraft rendering.
+
 ## Repository contents and legal boundary
 
 This repository is intended for original project source, generated recompilation source that can be shared, build scripts, tests, and documentation.
