@@ -1,0 +1,78 @@
+name: Build and integrate TU24 Windows runtime
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "CMakeLists.txt"
+      - ".github/workflows/build-tu24-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-integration:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Install Visual C++ build environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Install CMake, Ninja, and Clang
+        shell: pwsh
+        run: |
+          choco install cmake ninja llvm --yes --no-progress
+
+      - name: Install Vulkan SDK with SDL2
+        uses: jakoch/install-vulkan-sdk-action@v1
+        with:
+          optional_components: com.lunarg.vulkan.sdl2
+          install_runtime: true
+          cache: true
+          stripdown: true
+
+      - name: Download and extract TU24 source package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $archiveDir = Join-Path $env:RUNNER_TEMP "tu24-archives"
+          $extractDir = Join-Path $env:RUNNER_TEMP "tu24-source"
+          New-Item -ItemType Directory -Force -Path $archiveDir, $extractDir | Out-Null
+          gh release download zips --repo "$env:GITHUB_REPOSITORY" --pattern "Minecraft_TU24_Stage20_Vulkan_Startup.zip" --dir $archiveDir
+          $zip = Join-Path $archiveDir "Minecraft_TU24_Stage20_Vulkan_Startup.zip"
+          Expand-Archive -LiteralPath $zip -DestinationPath $extractDir -Force
+          $sourceRoot = Join-Path $extractDir "Minecraft_TU24_Stage4_17_Register_State"
+          if (!(Test-Path (Join-Path $sourceRoot "generated_cpp"))) { throw "Expected generated_cpp directory was not found." }
+          "TU24_SOURCE_ROOT=$sourceRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Configure integrated Windows build
+        shell: pwsh
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl -DTU24_SOURCE_ROOT="$env:TU24_SOURCE_ROOT" -DSDL2_DIR="$env:VULKAN_SDK/cmake/SDL2"
+
+      - name: Build Vulkan host, compatibility runtime, and generated TU24 code
+        shell: pwsh
+        run: |
+          cmake --build build --parallel 2
+          $sdl = Join-Path $env:VULKAN_SDK "Bin/SDL2.dll"
+          if (Test-Path $sdl) { Copy-Item $sdl "build/bin/SDL2.dll" -Force }
+          if (!(Test-Path "build/bin/tu24_vulkan_smoke.exe")) { throw "Vulkan smoke executable was not produced." }
+          if (!(Test-Path "build/lib/tu24_game_core.lib")) { throw "Generated TU24 game-core library was not produced." }
+          if (!(Test-Path "build/lib/tu24_host_runtime.lib")) { throw "TU24 host-runtime library was not produced." }
+
+      - name: Upload Windows integration build
+        uses: actions/upload-artifact@v4
+        with:
+          name: tu24-windows-integration-build
+          path: |
+            build/bin/**
+            build/lib/tu24_game_core.lib
+            build/lib/tu24_host_runtime.lib
+          if-no-files-found: error
+          retention-days: 7
