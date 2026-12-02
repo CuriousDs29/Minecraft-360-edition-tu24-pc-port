@@ -67,13 +67,8 @@ if (-not $ks.Contains("void set_graphics_callbacks(")) {
     if (-not $ks.Contains($setterAnchor)) { throw "Kernel graphics callback setter anchor changed." }
     $ks = $ks.Replace($setterAnchor, $setter)
 }
-$oldRing = @"
-void __imp__VdInitializeRingBuffer(PPCContext& ctx, uint8_t* base) {
-    // XDK ABI: r3 = guest physical ring address, r4 = log2(size) - 3.
-    (void)g_graphics_runtime.Initialize(base, ctx.r3.u32, ctx.r4.u32);
-}
-"@
-$newRing = @"
+$ringPattern = '(?s)void __imp__VdInitializeRingBuffer\(PPCContext& ctx, uint8_t\* base\)\s*\{.*?\}'
+$ringReplacement = @"
 void __imp__VdInitializeRingBuffer(PPCContext& ctx, uint8_t* base) {
     // XDK ABI: r3 = guest physical ring address, r4 = log2(size) - 3.
     xenos::Pm4Processor::Callbacks callbacks;
@@ -84,20 +79,13 @@ void __imp__VdInitializeRingBuffer(PPCContext& ctx, uint8_t* base) {
     (void)g_graphics_runtime.Initialize(base, ctx.r3.u32, ctx.r4.u32, std::move(callbacks));
 }
 "@
-if ($ks.Contains($oldRing)) { $ks = $ks.Replace($oldRing, $newRing) }
+if ($ks -match $ringPattern) { $ks = [System.Text.RegularExpressions.Regex]::Replace($ks, $ringPattern, $ringReplacement, 1) }
 elseif (-not $ks.Contains("g_graphics_runtime.Initialize(base, ctx.r3.u32, ctx.r4.u32, std::move(callbacks))")) {
     throw "VdInitializeRingBuffer implementation anchor changed."
 }
-$oldSwap = @"
-void __imp__VdSwap(PPCContext& ctx, uint8_t*) {
-    // Stage 19 observes the title's swap boundary. Actual front-buffer fetch
-    // decoding and swap-packet construction remain a later graphics stage.
-    std::lock_guard<std::mutex> lock(g_display_mutex);
-    ++g_present_count;
-    ctx.r3.u32 = STATUS_SUCCESS;
-}
-"@
-$newSwap = @"
+
+$swapPattern = '(?s)void __imp__VdSwap\(PPCContext& ctx, uint8_t\*\)\s*\{.*?\}'
+$swapReplacement = @"
 void __imp__VdSwap(PPCContext& ctx, uint8_t*) {
     xenos::Pm4Processor::Callbacks callbacks;
     {
@@ -112,8 +100,10 @@ void __imp__VdSwap(PPCContext& ctx, uint8_t*) {
     ctx.r3.u32 = STATUS_SUCCESS;
 }
 "@
-if ($ks.Contains($oldSwap)) { $ks = $ks.Replace($oldSwap, $newSwap) }
-elseif (-not $ks.Contains("callbacks.swap && !callbacks.swap()")) { throw "VdSwap implementation anchor changed." }
+if ($ks -match $swapPattern) { $ks = [System.Text.RegularExpressions.Regex]::Replace($ks, $swapPattern, $swapReplacement, 1) }
+elseif (-not $ks.Contains("callbacks.swap && !callbacks.swap()")) {
+    throw "VdSwap implementation anchor changed."
+}
 $ks = $ks.Replace("#include <thread>", "#include <thread>`n#include <utility>")
 Write-Text $kernelSource $ks
 
