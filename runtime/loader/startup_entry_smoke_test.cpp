@@ -153,9 +153,9 @@ int main(int argc, char** argv) {
     // The PE VirtualSize tail must be zero-filled before title startup.
     constexpr uint32_t kResourceRegistryGlobal = 0x829D56CCu;
     const uint32_t bss_value = read_be32(guest + kResourceRegistryGlobal);
-    std::printf("XEX BSS check [0x%08X] = 0x%08X\\n", kResourceRegistryGlobal, bss_value);
+    std::printf("XEX BSS check [0x%08X] = 0x%08X\n", kResourceRegistryGlobal, bss_value);
     if (bss_value != 0) {
-        std::fprintf(stderr, "XEX loader did not zero-fill the observed .data BSS pointer\\n");
+        std::fprintf(stderr, "XEX loader did not zero-fill the observed .data BSS pointer\n");
         return 10;
     }
     write_be32(guest + 0x829E59D4u, 0x90000000u);
