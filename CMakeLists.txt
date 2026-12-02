@@ -88,7 +88,6 @@ if(BUILD_TESTING)
   )
   target_link_libraries(TU24_XEX_Loader_Unit_Test PRIVATE tu24_xex_loader)
   add_test(NAME tu24_xex_loader_flat_image COMMAND TU24_XEX_Loader_Unit_Test)
-  target_link_libraries(TU24_Xenos_Draw_Capture_Test PRIVATE Threads::Threads)
 endif()
 
 if(BUILD_TESTING)
@@ -97,5 +96,6 @@ if(BUILD_TESTING)
     "${TU24_SOURCE_ROOT}/runtime/gpu"
     "${CMAKE_CURRENT_SOURCE_DIR}/runtime/gpu"
   )
+  target_link_libraries(TU24_Xenos_Draw_Capture_Test PRIVATE Threads::Threads)
   add_test(NAME tu24_xenos_draw_capture COMMAND TU24_Xenos_Draw_Capture_Test)
 endif()
