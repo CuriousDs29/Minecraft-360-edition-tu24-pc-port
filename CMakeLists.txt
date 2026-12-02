@@ -18,7 +18,7 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
 set(SDL2_DIR "$ENV{VULKAN_SDK}/cmake/SDL2" CACHE PATH "SDL2 CMake package")
 add_subdirectory("${TU24_SOURCE_ROOT}/runtime/vulkan" "${CMAKE_BINARY_DIR}/vulkan")
 
-file(GLOB TU24_PPC_SOURCES CONFIGURE_DEPENDS "${TU24_SOURCE_ROOT}/generated_cpp/*.cpp")
+file(GLOB TU24_PPC_SOURCES "${TU24_SOURCE_ROOT}/generated_cpp/*.cpp")
 if(NOT TU24_PPC_SOURCES)
   message(FATAL_ERROR "No generated PPC translation units found under ${TU24_SOURCE_ROOT}/generated_cpp")
 endif()
