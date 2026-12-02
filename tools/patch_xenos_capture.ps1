@@ -8,10 +8,10 @@ if (-not (Test-Path $headerPath) -or -not (Test-Path $sourcePath)) {
 }
 
 $header = [System.IO.File]::ReadAllText($headerPath).Replace("`r`n", "`n")
-if (-not $header.Contains('#include "xenos_draw_capture.h"')) {
+if (-not $header.Contains('#include "../gpu/xenos_draw_capture.h"')) {
     $includeAnchor = '#include "../gpu/xenos_render_backend.h"'
     if (-not $header.Contains($includeAnchor)) { throw "VulkanStartup header include anchor changed." }
-    $header = $header.Replace($includeAnchor, $includeAnchor + "`r`n#include `"xenos_draw_capture.h`"")
+    $header = $header.Replace($includeAnchor, $includeAnchor + "`r`n#include `"../gpu/xenos_draw_capture.h`"")
 }
 $declAnchor = "  uint64_t IgnoredXenosDrawCount() const noexcept;"
 $decls = @"
@@ -27,7 +27,7 @@ if (-not $header.Contains("CapturedXenosDrawCount()")) {
 [System.IO.File]::WriteAllText($headerPath, $header, [System.Text.UTF8Encoding]::new($false))
 
 $source = [System.IO.File]::ReadAllText($sourcePath).Replace("`r`n", "`n")
-if (-not $source.Contains("XenosDrawCapture draw_capture")) {
+if (-not $source.Contains("std::unique_ptr<XenosDrawCapture> draw_capture")) {
     $fieldAnchor = "  uint64_t ignored_draws = 0;"
     if (-not $source.Contains($fieldAnchor)) { throw "VulkanStartup Impl draw counter anchor changed." }
     $source = $source.Replace($fieldAnchor, $fieldAnchor + "`n  std::unique_ptr<XenosDrawCapture> draw_capture = std::make_unique<XenosDrawCapture>(1024);")
@@ -54,7 +54,7 @@ bool VulkanStartup::RecordXenosDraw(const XenosPipelineState& state, const Xenos
 $newDraw = $newDraw.Replace("`r`n", "`n")
 if ($source.Contains($oldDraw)) {
     $source = $source.Replace($oldDraw, $newDraw)
-} elseif (-not $source.Contains("impl_->draw_capture.Record(state, draw)")) {
+} elseif (-not $source.Contains("impl_->draw_capture->Record(state, draw)")) {
     throw "VulkanStartup RecordXenosDraw body changed."
 }
 
