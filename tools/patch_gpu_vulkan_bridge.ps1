@@ -55,22 +55,18 @@ if (-not $ks.Contains("xenos::Pm4Processor::Callbacks g_graphics_callbacks;")) {
     if (-not $ks.Contains($globalAnchor)) { throw "Kernel graphics runtime global anchor changed." }
     $ks = $ks.Replace($globalAnchor, $globalAnchor + "`nxenos::Pm4Processor::Callbacks g_graphics_callbacks;")
 }
-# Keep the exported setter in the same namespace as the Vd* handlers.
-# The previous anchor could place it in a different namespace on some source revisions.
+# Define the exported setter at global scope with an explicitly qualified name.
+# The kernel implementation keeps its state in an unnamed namespace; a definition
+# inserted beside a Vd* handler can therefore accidentally acquire internal linkage.
 $setterPattern = '(?s)\s*void set_graphics_callbacks\(xenos::Pm4Processor::Callbacks callbacks\)\s*\{.*?\}\s*'
 $ks = [System.Text.RegularExpressions.Regex]::Replace($ks, $setterPattern, "`n", 1)
-$ringNamespaceAnchor = "void __imp__VdInitializeRingBuffer("
 $setterDefinition = @"
-void set_graphics_callbacks(xenos::Pm4Processor::Callbacks callbacks) {
-    std::lock_guard<std::mutex> lock(g_display_mutex);
-    g_graphics_callbacks = std::move(callbacks);
+void xbox360::kernel::set_graphics_callbacks(xenos::Pm4Processor::Callbacks callbacks) {
+    std::lock_guard<std::mutex> lock(xbox360::kernel::g_display_mutex);
+    xbox360::kernel::g_graphics_callbacks = std::move(callbacks);
 }
-
 "@
-if (-not $ks.Contains($ringNamespaceAnchor)) { throw "VdInitializeRingBuffer namespace anchor changed." }
-if (-not $ks.Contains("void set_graphics_callbacks(")) {
-    $ks = $ks.Replace($ringNamespaceAnchor, $setterDefinition + $ringNamespaceAnchor)
-}
+$ks += "`n" + $setterDefinition + "`n"
 $ringPattern = '(?s)void __imp__VdInitializeRingBuffer\(PPCContext& ctx, uint8_t\* base\)\s*\{.*?\}'
 $ringReplacement = @"
 void __imp__VdInitializeRingBuffer(PPCContext& ctx, uint8_t* base) {
