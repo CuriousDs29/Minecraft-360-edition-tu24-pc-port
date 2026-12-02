@@ -55,7 +55,7 @@ The Stage 26 source handoff is available in the conversation as `TU24_Stage26_XE
 
 ## Stage 27 — Xenos draw-packet capture foundation
 
-The Windows build overlay now adds a bounded, thread-safe capture queue at the Vulkan recorder boundary. Each captured entry preserves the normalized `XenosPipelineState`, PM4 opcode, and raw draw-packet payload; the queue exposes snapshots and reports dropped entries when its fixed capacity is exceeded. `VulkanStartup::RecordXenosDraw` records packets instead of discarding their payload, while still reporting them as not rendered. A unit test verifies payload ownership, sequence ordering, and bounded-queue eviction.
+The Windows build overlay now adds a bounded, thread-safe capture queue at the Vulkan recorder boundary. Each captured entry preserves the normalized `XenosPipelineState`, PM4 opcode, and raw draw-packet payload; the queue exposes snapshots and reports dropped entries when its fixed capacity is exceeded. `VulkanStartup::RecordXenosDraw` records packets instead of discarding their payload, while still reporting them as not rendered. A unit test verifies payload ownership, sequence ordering, and bounded-queue eviction. The full local CTest suite now passes 10/10.
 
 This is a graphics instrumentation milestone only. It does not translate Xenos shaders, vertex/index fetch, textures, EDRAM, or submit Minecraft geometry to Vulkan. The Windows CI workflow applies the overlay to the downloaded Stage 20 source before compiling.
 
