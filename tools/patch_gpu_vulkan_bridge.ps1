@@ -61,9 +61,12 @@ if (-not $ks.Contains("xenos::Pm4Processor::Callbacks g_graphics_callbacks;")) {
 $setterPattern = '(?s)\s*void set_graphics_callbacks\(xenos::Pm4Processor::Callbacks callbacks\)\s*\{.*?\}\s*'
 $ks = [System.Text.RegularExpressions.Regex]::Replace($ks, $setterPattern, "`n", 1)
 $setterDefinition = @"
-void xbox360::kernel::set_graphics_callbacks(xenos::Pm4Processor::Callbacks callbacks) {
-    std::lock_guard<std::mutex> lock(xbox360::kernel::g_display_mutex);
-    xbox360::kernel::g_graphics_callbacks = std::move(callbacks);
+namespace xbox360::kernel {
+void set_graphics_callbacks(xenos::Pm4Processor::Callbacks callbacks) {
+    // These state variables live in this namespace's unnamed namespace.
+    std::lock_guard<std::mutex> lock(g_display_mutex);
+    g_graphics_callbacks = std::move(callbacks);
+}
 }
 "@
 $ks += "`n" + $setterDefinition + "`n"
