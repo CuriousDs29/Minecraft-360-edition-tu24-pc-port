@@ -111,9 +111,10 @@ Write-Text $kernelSource $ks
 $renderHeader = Join-Path $env:TU24_SOURCE_ROOT "runtime/gpu/xenos_render_backend.h"
 $renderSource = Join-Path $env:TU24_SOURCE_ROOT "runtime/gpu/xenos_render_backend.cpp"
 $rh = Read-Text $renderHeader
-$oldBegin = "  bool BeginFrame() { return backend_.BeginFrame(); }"
-$newBegin = "  bool BeginFrame();"
-if ($rh.Contains($oldBegin)) { $rh = $rh.Replace($oldBegin, $newBegin) }
+$beginPattern = 'bool BeginFrame\(\)\s*\{\s*return backend_\.BeginFrame\(\);\s*\}'
+if ($rh -match $beginPattern) {
+    $rh = [System.Text.RegularExpressions.Regex]::Replace($rh, $beginPattern, "bool BeginFrame();", 1)
+}
 $memberAnchor = "  std::shared_ptr<XenosRegisterState> registers_;"
 if (-not $rh.Contains("bool frame_started_")) {
     if (-not $rh.Contains($memberAnchor)) { throw "XenosRenderBridge member anchor changed." }
@@ -122,18 +123,7 @@ if (-not $rh.Contains("bool frame_started_")) {
 Write-Text $renderHeader $rh
 
 $rs = Read-Text $renderSource
-$oldCallbacks = @"
-Pm4Processor::Callbacks XenosRenderBridge::MakeCallbacks() {
-  Pm4Processor::Callbacks callbacks;
-  callbacks.draw = [this](uint32_t opcode,
-                          std::span<const uint32_t> payload) {
-    const XenosPipelineState state = XenosPipelineState::Capture(*registers_);
-    return backend_.Draw(state, XenosDrawPacket{opcode, payload});
-  };
-  callbacks.swap = [this]() { return backend_.Present(); };
-  return callbacks;
-}
-"@
+$callbackPattern = '(?s)Pm4Processor::Callbacks\s+XenosRenderBridge::MakeCallbacks\s*\(\s*\)\s*\{.*?return\s+callbacks;\s*\}'
 $newCallbacks = @"
 bool XenosRenderBridge::BeginFrame() {
   if (frame_started_) return true;
@@ -158,8 +148,11 @@ Pm4Processor::Callbacks XenosRenderBridge::MakeCallbacks() {
   return callbacks;
 }
 "@
-if ($rs.Contains($oldCallbacks)) { $rs = $rs.Replace($oldCallbacks, $newCallbacks) }
-elseif (-not $rs.Contains("bool XenosRenderBridge::BeginFrame()")) { throw "XenosRenderBridge callback implementation changed." }
+if ($rs -match $callbackPattern) {
+    $rs = [System.Text.RegularExpressions.Regex]::Replace($rs, $callbackPattern, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $newCallbacks }, 1)
+} elseif (-not $rs.Contains("bool XenosRenderBridge::BeginFrame()")) {
+    throw "XenosRenderBridge callback implementation could not be located."
+}
 Write-Text $renderSource $rs
 
 Write-Host "Connected the guest PM4 ring to the Vulkan draw-capture callbacks."
