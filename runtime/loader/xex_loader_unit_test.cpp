@@ -1,6 +1,8 @@
 #include "xbox360_pe_loader.h"
 #include "ppc_config.h"
 
+#include <algorithm>
+
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
