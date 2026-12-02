@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 
 ## Verified milestones
 
@@ -41,3 +41,18 @@ The file named `default.exe` produced by the XexTool base-image operation is an 
 ## Test evidence and caveats
 
 The milestones above reflect the tests and build outputs recorded during development. A passing smoke test validates only the specific subsystem exercised; it is not evidence that the full game boots.
+
+## Stage 20 source audit — 2026-12-02
+
+The Stage 20 release archive is the source of the current Windows integration workflow. Its own reports say the generated title contains 164 `ppc_recomp.N.cpp` units plus `ppc_func_mapping.cpp`; the Linux Clang compilation report says these compiled, but leaves 310 distinct external symbols unresolved after a relocatable link. The report explicitly says this is not a final executable.
+
+The same archive's Stage 19 notes describe a bounded guest ring buffer and PM4/register-state parser. The Stage 20 notes explicitly say the Vulkan recorder currently counts and ignores Xenos draw packets. Therefore, current work must not treat the PM4 parser as a working renderer.
+
+The archive's `headers/ppc_config.h` sets `PPC_IMAGE_BASE=0x82000000` and `PPC_IMAGE_SIZE=0x2330000`. The user's previously inspected XEX/PE image check reported a mapped image size of `0x00B44400`. These are different reported extents and must be reconciled against the exact XEX image and generated mapping before executing the generated title code. The image size may represent a broader generated guest allocation, so this is an audit item—not yet proof of a wrong game build.
+
+## Current Windows integration attempt
+
+- Added top-level CMake integration to compile generated title code, the existing kernel compatibility sources, Xenos PM4/runtime sources, and the Vulkan startup target.
+- Added a Windows GitHub Actions workflow that downloads the Stage 20 source release and builds the integration targets.
+- Workflow run: https://github.com/CuriousDs29/Minecraft-360-edition-tu24-pc-port/actions/runs/46835781624
+- Do not mark the integration build complete until the Windows job succeeds and the artifact is present.
