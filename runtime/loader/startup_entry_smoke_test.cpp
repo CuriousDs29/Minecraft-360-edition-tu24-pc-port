@@ -1,11 +1,13 @@
 #include "xbox360_pe_loader.h"
 #include "ppc_recomp_shared.h"
 #include "xbox360_kernel_runtime.h"
+#include "vulkan_startup.h"
 
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <iomanip>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -138,6 +140,15 @@ int main(int argc, char** argv) {
         return 2;
     }
 
+    xenos::vk::VulkanStartup renderer;
+    if (!renderer.Initialize()) {
+        std::fprintf(stderr, "Vulkan startup failed: %s\n", renderer.LastError().c_str());
+        return 11;
+    }
+    xenos::VulkanRenderBackend render_backend(renderer);
+    xenos::XenosRenderBridge render_bridge(render_backend);
+    xbox360::kernel::set_graphics_callbacks(render_bridge.MakeCallbacks());
+
     xbox360::loader::GuestImage image;
     std::string error;
     if (!image.LoadXexImage(argv[1], error)) {
@@ -216,6 +227,18 @@ int main(int argc, char** argv) {
 #endif
     entry(ctx, guest);
     std::printf("_xstart returned to the host. r3=0x%08X, r1=0x%08X\n", ctx.r3.u32, ctx.r1.u32);
-    std::puts("Probe ended; inspect the import trace. This is not a playable game build.");
+    const auto draws = renderer.CapturedXenosDraws();
+    std::printf("Captured Xenos draw packets: %zu (dropped: %llu)\n",
+                draws.size(), static_cast<unsigned long long>(renderer.DroppedXenosDrawCount()));
+    std::ofstream capture("tu24_xenos_draws.txt", std::ios::trunc);
+    for (const auto& draw : draws) {
+        capture << "sequence=" << draw.sequence << " opcode=0x" << std::hex
+                << draw.pm4_opcode << std::dec << " dwords=" << draw.payload.size() << "\n";
+        for (uint32_t word : draw.payload)
+            capture << std::hex << std::setw(8) << std::setfill('0') << word << ' ';
+        capture << std::dec << "\n";
+    }
+    std::puts("Probe ended; inspect tu24_import_trace.log and tu24_xenos_draws.txt. This is not a playable game build.");
+    renderer.Shutdown();
     return 0;
 }
