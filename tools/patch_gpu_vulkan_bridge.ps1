@@ -57,7 +57,7 @@ if (-not $ks.Contains("xenos::Pm4Processor::Callbacks g_graphics_callbacks;")) {
 }
 # Keep the exported setter in the same namespace as the Vd* handlers.
 # The previous anchor could place it in a different namespace on some source revisions.
-$setterPattern = '(?s)\\s*void set_graphics_callbacks\\(xenos::Pm4Processor::Callbacks callbacks\\)\\s*\\{.*?\\}\\s*'
+$setterPattern = '(?s)\s*void set_graphics_callbacks\(xenos::Pm4Processor::Callbacks callbacks\)\s*\{.*?\}\s*'
 $ks = [System.Text.RegularExpressions.Regex]::Replace($ks, $setterPattern, "`n", 1)
 $ringNamespaceAnchor = "void __imp__VdInitializeRingBuffer("
 $setterDefinition = @"
