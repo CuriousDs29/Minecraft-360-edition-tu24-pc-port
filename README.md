@@ -44,6 +44,12 @@ The graphics path also has a first capture layer: the Vulkan recorder now retain
 
 The next blocker is Xbox XAM/process resource-manager initialization: startup reaches `sub_82288BF8` but receives an invalid resource/service object pointer. The project is not yet playable. Xenos draw packets are still not translated into Vulkan geometry; the current Vulkan app remains a window/presentation smoke test. See [project status](docs/PROJECT_STATUS.md) for exact verified results.
 
+## Direct TU24 startup probe
+
+The Windows integration build now includes `TU24_Startup_Entry_Check.exe`. With a matching, user-owned TU24 `default.xex`, it maps the XEX2 flat payload, installs the generated PPC function table, initializes the minimal CRT/stack/TLS state used by the probe, verifies three observed startup import thunks, and invokes the generated `_xstart` entry point.
+
+This is a diagnostic probe, not the final game launcher. It uses a temporary host-backed process-heap bridge and may stop at a later missing Xbox kernel/XAM service. It writes `tu24_import_trace.log` in its working directory. Do not upload or commit the user's XEX or game assets to this public repository.
+
 ## Repository contents and legal boundary
 
 This repository is intended for original project source, generated recompilation source that can be shared, build scripts, tests, and documentation.
