@@ -78,6 +78,18 @@ target_include_directories(TU24_XEX_Load_Check PRIVATE
 )
 target_link_libraries(TU24_XEX_Load_Check PRIVATE tu24_xex_loader)
 
+# Direct title-entry probe. This deliberately stops at the first unsupported
+# XAM/kernel dependency; it is a diagnostic harness, not the playable app.
+add_executable(TU24_Startup_Entry_Check runtime/loader/startup_entry_smoke_test.cpp)
+target_include_directories(TU24_Startup_Entry_Check PRIVATE
+  "${TU24_SOURCE_ROOT}/headers"
+  "${TU24_SOURCE_ROOT}/third_party/simde"
+  "${TU24_SOURCE_ROOT}/runtime/kernel"
+  "${TU24_SOURCE_ROOT}/runtime/loader"
+  "${TU24_SOURCE_ROOT}/runtime/gpu"
+)
+target_link_libraries(TU24_Startup_Entry_Check PRIVATE tu24_game_core tu24_xex_loader)
+
 target_link_libraries(tu24_game_core PUBLIC tu24_host_runtime)
 
 if(BUILD_TESTING)
