@@ -55,17 +55,21 @@ if (-not $ks.Contains("xenos::Pm4Processor::Callbacks g_graphics_callbacks;")) {
     if (-not $ks.Contains($globalAnchor)) { throw "Kernel graphics runtime global anchor changed." }
     $ks = $ks.Replace($globalAnchor, $globalAnchor + "`nxenos::Pm4Processor::Callbacks g_graphics_callbacks;")
 }
-$setterAnchor = "bool g_display_engines_initialized = false;`n}"
-$setter = $setterAnchor + @"
-
+# Keep the exported setter in the same namespace as the Vd* handlers.
+# The previous anchor could place it in a different namespace on some source revisions.
+$setterPattern = '(?s)\\s*void set_graphics_callbacks\\(xenos::Pm4Processor::Callbacks callbacks\\)\\s*\\{.*?\\}\\s*'
+$ks = [System.Text.RegularExpressions.Regex]::Replace($ks, $setterPattern, "`n", 1)
+$ringNamespaceAnchor = "void __imp__VdInitializeRingBuffer("
+$setterDefinition = @"
 void set_graphics_callbacks(xenos::Pm4Processor::Callbacks callbacks) {
     std::lock_guard<std::mutex> lock(g_display_mutex);
     g_graphics_callbacks = std::move(callbacks);
 }
+
 "@
+if (-not $ks.Contains($ringNamespaceAnchor)) { throw "VdInitializeRingBuffer namespace anchor changed." }
 if (-not $ks.Contains("void set_graphics_callbacks(")) {
-    if (-not $ks.Contains($setterAnchor)) { throw "Kernel graphics callback setter anchor changed." }
-    $ks = $ks.Replace($setterAnchor, $setter)
+    $ks = $ks.Replace($ringNamespaceAnchor, $setterDefinition + $ringNamespaceAnchor)
 }
 $ringPattern = '(?s)void __imp__VdInitializeRingBuffer\(PPCContext& ctx, uint8_t\* base\)\s*\{.*?\}'
 $ringReplacement = @"
