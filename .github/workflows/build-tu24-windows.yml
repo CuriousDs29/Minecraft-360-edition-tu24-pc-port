@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "CMakeLists.txt"
+      - "tools/**"
+      - "runtime/**"
       - "runtime/loader/**"
       - "runtime/gpu/**"
       - "tools/patch_windows_source.ps1"
