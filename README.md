@@ -39,6 +39,9 @@ Run it from GitHub Actions using **Build and integrate TU24 Windows runtime**. T
 
 The Stage 25 source archive was built locally with Clang 17: all 164 generated PPC translation units compiled and all 9 runtime/Xenos/XEX-loader CTest checks passed. The user's actual `default.xex` was loaded directly as a flat XEX basefile (base `0x82000000`, span `0x2330000`, entry `0x82341E10`). The repo now includes a standalone XEX loader and synthetic flat-image mapping test. The diagnostic probe now enters `_xstart` and passes the earlier CRT callback-list failure.
 
+
+The graphics path also has a first capture layer: the Vulkan recorder now retains PM4 draw payloads and normalized Xenos pipeline state in a bounded queue for later translation. This does **not** render Minecraft geometry yet; shader translation, vertex/index fetch, textures, and EDRAM handling remain outstanding.
+
 The next blocker is Xbox XAM/process resource-manager initialization: startup reaches `sub_82288BF8` but receives an invalid resource/service object pointer. The project is not yet playable. Xenos draw packets are still not translated into Vulkan geometry; the current Vulkan app remains a window/presentation smoke test. See [project status](docs/PROJECT_STATUS.md) for exact verified results.
 
 ## Repository contents and legal boundary
